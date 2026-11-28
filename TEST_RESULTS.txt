@@ -1,0 +1,6 @@
+JavaScript syntax: 13/13 PASS
+Internal anchor references: 31/31 PASS
+Local assets: 11/11 PASS
+Private document/server files in public/: 0
+Cabinet API calls: 0
+Browser runtime and remote deployment: NOT TESTED
