@@ -21,3 +21,33 @@ function audit(html) {
 }
 const count = audit(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
 console.log('Синтаксис: '+count+' блоків; структура підтвердження: 2/2');
+
+function auditFinancial(html) {
+  const assert = require('node:assert/strict');
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => /\bid="fm99-script"/.test(m[1]));
+  assert.equal(blocks.length, 1);
+  const script = blocks[0][2];
+  // Виконуємо справжні функції сайту, без дублювання формул.
+  const start = script.indexOf('function metrics(v)');
+  const end = script.indexOf('validateFinancialArchive=validateFinancial;');
+  assert.ok(start >= 0 && end > start);
+  const elements = new Map();
+  const document = {getElementById(id) { if (!elements.has(id)) elements.set(id, {}); return elements.get(id); }};
+  const {metrics, validateFinancial} = new Function('document', script.slice(start,end) + ';return {metrics,validateFinancial};')(document);
+  const v = {assets:10000,current:4000,liabilities:6000,short:2000,revenue:8000,profit:1200};
+  assert.deepEqual(metrics(v), [2,.6,.15,2000]);
+  assert.equal(metrics({...v,profit:-1200})[2], -.15);
+  assert.deepEqual(metrics({...v,short:0,assets:0,revenue:0}), [null,null,null,4000]);
+  assert.deepEqual(metrics({...v,current:null,profit:null}), [null,.6,null,null]);
+  const row = {year:2025,source:'Тест',v};
+  const data = {caseId:'TEST',type:'ЮО',financial:[row]};
+  assert.deepEqual(validateFinancial(data)[0].vals,[2,.6,.15,2000]);
+  assert.throws(()=>validateFinancial({...data,financial:[{...row,v:{...v,current:11000}}]}), /Неузгоджений баланс/);
+  assert.throws(()=>validateFinancial({...data,financial:[{...row,v:{...v,short:7000}}]}), /Неузгоджений баланс/);
+  assert.throws(()=>validateFinancial({...data,financial:[{...row,v:{...v,assets:-1}}]}), /Некоректний фінансовий показник/);
+  assert.throws(()=>validateFinancial({...data,financial:[row,row]}), /Некоректний фінансовий запис/);
+  assert.throws(()=>validateFinancial({...data,financial:Array.from({length:11},(_,i)=>({...row,year:2000+i}))}), /Некоректна фінансова історія/);
+  assert.deepEqual(validateFinancial({}),[]);
+  console.log('Фінансові регресії: 11/11');
+}
+auditFinancial(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
