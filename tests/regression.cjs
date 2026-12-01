@@ -51,3 +51,41 @@ function auditFinancial(html) {
   console.log('Фінансові регресії: 11/11');
 }
 auditFinancial(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
+
+function auditAML(html) {
+  const assert = require('node:assert/strict');
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => m[2].includes('function score(w,a)'));
+  assert.equal(blocks.length, 1);
+  const script = blocks[0][2];
+  const take = (start, end) => {
+    const a = script.indexOf(start), b = script.indexOf(end,a);
+    assert.ok(a >= 0 && b > a);
+    return script.slice(a,b);
+  };
+  const model = {criteria:[],indicators:[],max:4};
+  const elements = new Map();
+  const by = id => {if(!elements.has(id)) elements.set(id,{});return elements.get(id);};
+  const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function summary()','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
+  for (let w=1;w<=4;w++) {
+    assert.deepEqual(['','Ні','Частково','Так','Не встановлено'].map(a=>score(w,a)),[0,0,Math.max(1,w-1),w,w]);
+  }
+  assert.deepEqual([0,.1999,.2,.4499,.45,.6999,.7,1].map(level),['Низький','Низький','Середній','Середній','Високий','Високий','Неприйнятно високий','Неприйнятно високий']);
+  const criterion = {weight:4,critical:true,answer:{value:''},evidence:{value:''},card:{dataset:{}}};
+  model.criteria=[criterion];
+  update(); assert.match(by('fm87-level').textContent,/не завершено/);
+  assert.equal(summary().preliminary,'НЕ ЗАПОВНЕНО');
+  criterion.answer.value='Так'; update();
+  assert.match(by('fm87-level').textContent,/Критичний сигнал/);
+  assert.equal(summary().critical,1);
+  assert.equal(criterion.card.dataset.flag,'yes');
+  criterion.answer.value='Не встановлено'; criterion.evidence.value='Тест'; update();
+  assert.match(by('fm87-level').textContent,/невирішені фактори/);
+  assert.equal(summary().points,4);
+  criterion.answer.value='Ні'; update();
+  assert.match(by('fm87-level').textContent,/Низький/);
+  assert.equal(summary().documented,1);
+  assert.equal(criterion.card.dataset.flag,'no');
+  console.log('AML: ваги, пороги, критичні та невирішені фактори — пройдено');
+}
+
+auditAML(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
