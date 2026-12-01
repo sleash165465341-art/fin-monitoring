@@ -85,6 +85,21 @@ function auditAML(html) {
   assert.match(by('fm87-level').textContent,/Низький/);
   assert.equal(summary().documented,1);
   assert.equal(criterion.card.dataset.flag,'no');
+  // Регресії підсумку звіту: докази та пріоритет критичного сигналу.
+  criterion.evidence.value='';
+  assert.match(summary().preliminary,/ОЦІНКУ НЕ ЗАВЕРШЕНО/);
+  criterion.evidence.value='Тест';
+  assert.equal(summary().preliminary,'Низький');
+  criterion.answer.value='Частково';
+  assert.match(summary().preliminary,/ПОТРІБЕН РОЗГЛЯД/);
+  criterion.answer.value='Не встановлено';
+  assert.match(summary().preliminary,/ПОТРІБЕН РОЗГЛЯД/);
+  criterion.answer.value='Так';
+  model.criteria.push({...criterion,answer:{value:''},evidence:{value:''}});
+  assert.equal(summary().preliminary,'Неприйнятно високий');
+  criterion.answer.value='Ні';
+  assert.equal(summary().preliminary,'НЕ ЗАПОВНЕНО');
+  console.log('AML: 6 регресій підсумку звіту — пройдено');
   console.log('AML: ваги, пороги, критичні та невирішені фактори — пройдено');
 }
 
