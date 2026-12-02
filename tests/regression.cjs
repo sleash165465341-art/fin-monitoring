@@ -193,3 +193,30 @@ function auditIndicatorCodes(html) {
   console.log('Унікальність кодів індикаторів: 7/7');
 }
 auditIndicatorCodes(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
+
+async function auditRepeatImport(html) {
+  const assert = require('node:assert/strict');
+  const start=html.indexOf("by('fm87-xlsx').onchange=");
+  const end=html.indexOf(";by('fm87-body').addEventListener",start);
+  assert.ok(start>=0 && end>start);
+  for(const accepted of [false,true]){
+    const previous={criteria:[{answer:{value:'Так'}}]};
+    const elements=new Map();
+    const by=id=>{if(!elements.has(id))elements.set(id,{hidden:false});return elements.get(id);};
+    const status={textContent:'Попередня оцінка'};
+    let calls=0;
+    const run=new Function('by','status','confirm','unzip','model',html.slice(start,end)+';return {handler:by("fm87-xlsx").onchange,current:()=>model};');
+    const {handler,current}=run(by,status,()=>accepted,async()=>{calls++;throw Error('Тест пошкодженого файлу');},previous);
+    const target={files:[{}],value:'test.xlsx',disabled:false};
+    await handler({target});
+    assert.equal(calls,accepted?1:0);
+    assert.equal(current(),previous);
+    assert.equal(current().criteria[0].answer.value,'Так');
+    assert.equal(by('fm87-body').hidden,false);
+    assert.equal(target.disabled,false);
+    assert.equal(target.value,'');
+    assert.equal(status.textContent,accepted?'Імпорт не виконано: Тест пошкодженого файлу':'Попередня оцінка');
+  }
+  console.log('Повторний імпорт: 2/2');
+}
+auditRepeatImport(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
