@@ -118,6 +118,35 @@ function auditAML(html) {
   row.inputs[1].c.value='';
   criterion.answer.value='Так';
   assert.equal(summary().preliminary,'Неприйнятно високий');
+  // Індикатори не додають балів, але незавершена перевірка потребує розгляду.
+  criterion.answer.value='Ні';
+  row.inputs[1].c.value='Джерело';
+  const indicator = {answer:{value:''},evidence:{value:''}};
+  model.indicators=[indicator];
+  for (const [answer,evidence,pending] of [
+    ['','',1], ['Ні','   ',1], ['Так','',1],
+    ['Не встановлено','Джерело',1], ['Ні','Джерело',0], ['Так','Джерело',0]
+  ]) {
+    indicator.answer.value=answer;
+    indicator.evidence.value=evidence;
+    const q=summary();
+    assert.equal(q.indicatorPending,pending);
+    assert.equal(q.points,0);
+    assert.equal(q.indicatorsDetected,answer==='Так'?1:0);
+    update();
+    if(pending) {
+      assert.match(q.preliminary,/незавершені або невизначені індикатори/);
+      assert.match(by('fm87-level').textContent,/незавершені або невизначені індикатори/);
+    } else {
+      assert.equal(q.preliminary,'Низький');
+      assert.match(by('fm87-level').textContent,/Низький/);
+    }
+  }
+  indicator.answer.value='';
+  criterion.answer.value='Так';
+  assert.equal(summary().preliminary,'Неприйнятно високий');
+  update(); assert.match(by('fm87-level').textContent,/Критичний сигнал/);
+  console.log('AML: індикатори — 7/7');
   console.log('AML: спеціальні перевірки — 8/8');
   console.log('AML: 6 регресій підсумку звіту — пройдено');
   console.log('AML: ваги, пороги, критичні та невирішені фактори — пройдено');
