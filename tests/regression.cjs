@@ -177,3 +177,19 @@ async function auditSpecialImport(html) {
   console.log('Імпорт спеціальних модулів: 7/7');
 }
 auditSpecialImport(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
+
+function auditIndicatorCodes(html) {
+  const assert = require('node:assert/strict');
+  const matches = html.match(/function validateIndicatorCodes\(ind\)\{[^\n]+\}/g) || [];
+  assert.equal(matches.length, 1);
+  const validate = new Function(matches[0] + ';return validateIndicatorCodes;')();
+  const rows = Array.from({length:47}, (_,i)=>({A:'I-'+(i+1)}));
+  assert.doesNotThrow(()=>validate(rows));
+  assert.throws(()=>validate(rows.slice(1)), /Очікується 47/);
+  assert.throws(()=>validate([...rows,{A:'I-48'}]), /Очікується 47/);
+  for (const code of ['I-1',' i-1 ','I–1','Ｉ-１']) {
+    assert.throws(()=>validate([...rows.slice(0,46),{A:code}]), /дублюються/);
+  }
+  console.log('Унікальність кодів індикаторів: 7/7');
+}
+auditIndicatorCodes(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
