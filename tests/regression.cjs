@@ -62,10 +62,10 @@ function auditAML(html) {
     assert.ok(a >= 0 && b > a);
     return script.slice(a,b);
   };
-  const model = {criteria:[],indicators:[],max:4};
+  const model = {criteria:[],indicators:[],special:[],max:4};
   const elements = new Map();
   const by = id => {if(!elements.has(id)) elements.set(id,{});return elements.get(id);};
-  const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function summary()','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
+  const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function specialReview(rows)','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
   for (let w=1;w<=4;w++) {
     assert.deepEqual(['','Ні','Частково','Так','Не встановлено'].map(a=>score(w,a)),[0,0,Math.max(1,w-1),w,w]);
   }
@@ -99,6 +99,26 @@ function auditAML(html) {
   assert.equal(summary().preliminary,'Неприйнятно високий');
   criterion.answer.value='Ні';
   assert.equal(summary().preliminary,'НЕ ЗАПОВНЕНО');
+  model.criteria=[criterion];
+  criterion.answer.value='Ні';
+  criterion.evidence.value='Тест';
+  const field = value => ({c:{value}});
+  const row = {inputs:[field(''),field('')]};
+  model.special=[row];
+  assert.equal(summary().specialPending,1);
+  assert.match(summary().preliminary,/незавершені спеціальні перевірки/);
+  update(); assert.match(by('fm87-level').textContent,/незавершені спеціальні перевірки/);
+  row.inputs[0].c.value='Перевірено';
+  row.inputs[1].c.value='   ';
+  assert.equal(summary().specialPending,1);
+  row.inputs[1].c.value='Джерело';
+  assert.equal(summary().specialPending,0);
+  assert.equal(summary().preliminary,'Низький');
+  assert.equal(summary().points,0);
+  row.inputs[1].c.value='';
+  criterion.answer.value='Так';
+  assert.equal(summary().preliminary,'Неприйнятно високий');
+  console.log('AML: спеціальні перевірки — 8/8');
   console.log('AML: 6 регресій підсумку звіту — пройдено');
   console.log('AML: ваги, пороги, критичні та невирішені фактори — пройдено');
 }
