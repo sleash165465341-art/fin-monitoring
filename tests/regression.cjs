@@ -124,3 +124,27 @@ function auditAML(html) {
 }
 
 auditAML(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
+
+async function auditSpecialImport(html) {
+  const assert = require('node:assert/strict');
+  const start = html.indexOf("const special=[];for(const [sheetNo,name]");
+  const end = html.indexOf("model={type,max,criteria,indicators,special}",start);
+  assert.ok(start >= 0 && end > start);
+  const run = new Function('sheets','rows','get','ss','by','node','control',
+    'return (async()=>{'+html.slice(start,end)+'return special;})()');
+  const names = ['Ризик-профіль','Індикатори','PEP-КБВ','Санкції-терор'];
+  const pep = [{A:'Питання'},{A:'Тест ПЕП'}];
+  const sanctions = [{A:'Об’єкт перевірки'},{A:'Тест санкцій'}];
+  const execute = (p,s,n=names) => run(n,x=>x,async x=>x.endsWith('sheet3.xml')?p:s,[],
+    ()=>({replaceChildren(){},append(){}}),()=>({append(){}}),()=>[{},{}]);
+  const result = await execute(pep,sanctions);
+  assert.deepEqual(result.map(x=>x.module),names.slice(2));
+  assert.deepEqual(result.map(x=>x.inputs.length),[6,6]);
+  await assert.rejects(()=>execute(pep.slice(0,1),sanctions),/не містить позицій/);
+  await assert.rejects(()=>execute(pep,sanctions.slice(0,1)),/не містить позицій/);
+  await assert.rejects(()=>execute([...pep.slice(0,1),{A:'   '}],sanctions),/не містить позицій/);
+  await assert.rejects(()=>execute([],sanctions),/Невідомий формат/);
+  await assert.rejects(()=>execute(pep,sanctions,names.slice(0,3)),/Відсутній модуль/);
+  console.log('Імпорт спеціальних модулів: 7/7');
+}
+auditSpecialImport(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
