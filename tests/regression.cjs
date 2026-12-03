@@ -157,7 +157,7 @@ auditAML(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
 async function auditSpecialImport(html) {
   const assert = require('node:assert/strict');
   const start = html.indexOf("const special=[];for(const [sheetNo,name]");
-  const end = html.indexOf("model={type,max,criteria,indicators,special}",start);
+  const end = html.indexOf("const previousModel=model,containers=",start);
   assert.ok(start >= 0 && end > start);
   const run = new Function('sheets','rows','get','ss','by','node','control',
     'return (async()=>{'+html.slice(start,end)+'return special;})()');
@@ -220,3 +220,48 @@ async function auditRepeatImport(html) {
   console.log('Повторний імпорт: 2/2');
 }
 auditRepeatImport(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
+
+function auditImportCommit(html) {
+  const assert = require('node:assert/strict');
+  const start=html.indexOf('const previousModel=model,containers=');
+  const end=html.indexOf('throw commitError}',start)+'throw commitError}'.length;
+  assert.ok(start>=0 && end>start);
+  const execute=new Function('by','model','host','ih','special','type','max','criteria','indicators','status','update',
+    'try{'+html.slice(start,end)+';return {model};}catch(error){return {model,error};}');
+  const ids=['fm87-rows','fm87-indicators','fm88-pep','fm88-sanctions'];
+  const fields=['fm88-reassess','fm87-judgment','fm87-filter'];
+  const summaries=['fm87-complete','fm87-score','fm87-critical','fm87-level'];
+  for(const fail of [...ids,'update',null]){
+    const previous={criteria:[{answer:{value:'Так'}}]};
+    const elements=new Map();
+    let failed=false;
+    const by=id=>{
+      if(!elements.has(id))elements.set(id,{childNodes:[{value:'old-'+id}],value:'old-'+id,textContent:'old-'+id,hidden:true,
+        replaceChildren(...nodes){if(id===fail&&!failed){failed=true;throw Error('test failure');}this.childNodes=nodes;}});
+      return elements.get(id);
+    };
+    const oldNodes=ids.map(id=>by(id).childNodes[0]);
+    const stage=()=>({childNodes:[{value:'new'}]});
+    const special=[{module:'PEP-КБВ',stage:stage()},{module:'Санкції-терор',stage:stage()}];
+    const result=execute(by,previous,stage(),stage(),special,'ЮО',4,[],[],{},()=>{
+      for(const id of summaries)by(id).textContent='new';
+      if(fail==='update')throw Error('test failure');
+    });
+    if(fail){
+      assert.match(result.error.message,/test failure/);
+      assert.equal(result.model,previous);
+      ids.forEach((id,i)=>assert.equal(by(id).childNodes[0],oldNodes[i]));
+      fields.forEach(id=>assert.equal(by(id).value,'old-'+id));
+      summaries.forEach(id=>assert.equal(by(id).textContent,'old-'+id));
+      assert.equal(by('fm87-body').hidden,true);
+    }else{
+      assert.equal(result.error,undefined);
+      assert.equal(result.model.type,'ЮО');
+      ids.forEach(id=>assert.equal(by(id).childNodes[0].value,'new'));
+      fields.forEach(id=>assert.equal(by(id).value,''));
+      assert.equal(by('fm87-body').hidden,false);
+    }
+  }
+  console.log('Заміна AML: 6/6');
+}
+auditImportCommit(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8'));
