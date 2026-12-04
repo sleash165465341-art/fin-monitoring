@@ -265,3 +265,45 @@ function auditImportCommit(html) {
   console.log('Заміна AML: 6/6');
 }
 auditImportCommit(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8'));
+
+async function auditZip(html) {
+  const assert = require('node:assert/strict');
+  const {TextDecoder} = require('node:util');
+  const start=html.indexOf('async function unzip(f)');
+  const end=html.indexOf('function node(tag,value)',start);
+  assert.ok(start>=0 && end>start);
+  const unzip=new Function('text',html.slice(start,end)+';return unzip;')(new TextDecoder());
+  // Синтетичний ZIP: один незжатий запис a з вмістом x.
+  function fixture() {
+    const b=new Uint8Array(101), v=new DataView(b.buffer);
+    v.setUint32(0,0x04034b50,true);
+    v.setUint16(26,1,true); b[30]=97; b[31]=120;
+    v.setUint32(32,0x02014b50,true);
+    v.setUint32(52,1,true); v.setUint32(56,1,true);
+    v.setUint16(60,1,true); b[78]=97;
+    v.setUint32(79,0x06054b50,true);
+    v.setUint16(87,1,true); v.setUint16(89,1,true);
+    v.setUint32(91,47,true); v.setUint32(95,32,true);
+    return {b,v,file:{size:b.length,arrayBuffer:async()=>b.buffer}};
+  }
+  const get=await unzip(fixture().file);
+  assert.equal(await get('a'),'x');
+  assert.equal(await get('missing'),'');
+  for(const [offset,value,width,pattern] of [
+    [89,0,16,/розмір ZIP-каталогу/],
+    [89,2,16,/Пошкоджений ZIP/],
+    [91,46,32,/межі ZIP-запису/],
+    [91,48,32,/межі ZIP-каталогу/],
+    [74,3,32,/межі ZIP-запису/]
+  ]) {
+    const {v,file}=fixture();
+    if(width===16)v.setUint16(offset,value,true);else v.setUint32(offset,value,true);
+    await assert.rejects(()=>unzip(file),pattern);
+  }
+  const truncated=fixture();
+  truncated.v.setUint16(28,2,true);
+  const read=await unzip(truncated.file);
+  await assert.rejects(()=>read('a'),/Обрізаний ZIP-запис/);
+  console.log('Межі ZIP/XLSX: 8/8');
+}
+auditZip(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
