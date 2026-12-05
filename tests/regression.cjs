@@ -190,6 +190,18 @@ function auditAML(html) {
   assert.match(script,/reassessmentStatus:reviewDueStatus/);
   assert.match(script,/savedFields=\['fm88-due'/);
   console.log('AML: строки переоцінки — 8/8');
+  const calcDue = new Function(take('function validReviewDate','function reviewDueStatus')+';return calculateReviewDue')();
+  for(const [date,months,expected] of [
+    ['2026-01-31',1,'2026-02-28'],['2028-01-31',1,'2028-02-29'],
+    ['2026-12-05',12,'2027-12-05'],['2026-12-05',0,''],
+    ['2026-02-30',1,''],['2026-12-05',1.5,''],['2026-12-05',121,''],
+    ['2026-12-31',1,'2027-01-31'],['2028-02-29',12,'2029-02-28'],
+    ['2026-12-05',120,'2036-12-05'],['',1,'']
+  ]) assert.equal(calcDue(date,months),expected);
+  assert.match(html,/id="fm88-calc-due"/);
+  assert.match(script,/savedFields=\['fm88-due','fm88-last','fm88-period'/);
+  console.log('AML: калькулятор переоцінки — 11/11');
+
 
 
 
