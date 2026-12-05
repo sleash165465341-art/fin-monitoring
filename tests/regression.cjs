@@ -65,7 +65,7 @@ function auditAML(html) {
   const model = {criteria:[],indicators:[],special:[],max:4};
   const elements = new Map();
   const by = id => {if(!elements.has(id)) elements.set(id,{});return elements.get(id);};
-  const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function specialReview(rows)','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
+  const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function hasDocumentedEvidence(raw)','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
   for (let w=1;w<=4;w++) {
     assert.deepEqual(['','Ні','Частково','Так','Не встановлено'].map(a=>score(w,a)),[0,0,Math.max(1,w-1),w,w]);
   }
@@ -172,6 +172,42 @@ function auditAML(html) {
   criterion.answer.value='Так';
   assert.equal(summary().preliminary,'Неприйнятно високий');
   update(); assert.match(by('fm87-level').textContent,/Критичний сигнал/);
+  // Єдиний контроль доказів: критерії та індикатори, інтерфейс і звіт.
+  criterion.answer.value='Ні';
+  for (const [evidence,valid] of [
+    ['',false], ['—',false], ['Н/Д',false], ['N/A',false],
+    ['Не перевірено.',false], ['невідомо',false],
+    ['ЄДР, витяг 05.12.2026',true],
+    ['Не застосовується: клієнт ФО',true]
+  ]) {
+    indicator.answer.value='Ні';
+    indicator.evidence.value='Джерело';
+    criterion.evidence.value=evidence;
+    update();
+    let q=summary();
+    assert.equal(q.documented,valid?1:0,evidence);
+    assert.equal(q.points,0);
+    assert.equal(by('fm87-complete').textContent,valid?'1 / 1':'0 / 1');
+    assert.match(q.preliminary,valid?/Низький/:/ОЦІНКУ НЕ ЗАВЕРШЕНО/);
+    assert.match(by('fm87-level').textContent,valid?/Низький/:/не завершено/);
+    criterion.evidence.value='Джерело';
+    indicator.evidence.value=evidence;
+    update();
+    q=summary();
+    assert.equal(q.indicatorsDocumented,valid?1:0,evidence);
+    assert.equal(q.indicatorPending,valid?0:1,evidence);
+    assert.equal(q.points,0);
+    assert.match(q.preliminary,valid?/Низький/:/незавершені або невизначені індикатори/);
+    assert.match(by('fm87-level').textContent,valid?/Низький/:/незавершені або невизначені індикатори/);
+  }
+  criterion.answer.value='Так';
+  criterion.evidence.value='—';
+  indicator.evidence.value='Н/Д';
+  update();
+  assert.equal(summary().preliminary,'Неприйнятно високий');
+  assert.equal(summary().points,4);
+  assert.match(by('fm87-level').textContent,/Критичний сигнал/);
+  console.log('AML: єдиний контроль доказів — 17/17');
   console.log('AML: індикатори — 7/7');
   console.log('AML: спеціальні перевірки — 8/8');
   console.log('AML: 6 регресій підсумку звіту — пройдено');
