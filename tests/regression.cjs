@@ -118,6 +118,27 @@ function auditAML(html) {
   row.inputs[1].c.value='';
   criterion.answer.value='Так';
   assert.equal(summary().preliminary,'Неприйнятно високий');
+  // Заглушки не є доказами завершення спеціальної перевірки.
+  for (const [value,pending] of [
+    ['—',1], ['Н/Д',1], ['N/A',1], ['Не встановлено.',1],
+    ['НЕ ПЕРЕВІРЕНО',1], ['невідомо',1], ['немає даних',1],
+    ['не застосовується',1], ['Не застосовується: клієнт не є юридичною особою',0],
+    ['Витяг з реєстру, перевірено',0]
+  ]) {
+    criterion.answer.value='Ні';
+    row.inputs[1].c.value=value;
+    assert.equal(summary().specialPending,pending,value);
+    assert.equal(summary().points,0);
+    update();
+    if(pending) {
+      assert.match(summary().preliminary,/незавершені спеціальні перевірки/);
+      assert.match(by('fm87-level').textContent,/незавершені спеціальні перевірки/);
+    } else {
+      assert.equal(summary().preliminary,'Низький');
+      assert.match(by('fm87-level').textContent,/Низький/);
+    }
+  }
+  console.log('AML: заглушки спеціальних перевірок — 10/10');
   // Індикатори не додають балів, але незавершена перевірка потребує розгляду.
   criterion.answer.value='Ні';
   row.inputs[1].c.value='Джерело';
