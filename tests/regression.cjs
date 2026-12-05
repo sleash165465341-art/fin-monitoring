@@ -64,7 +64,7 @@ function auditAML(html) {
   };
   const model = {criteria:[],indicators:[],special:[],max:4};
   const elements = new Map();
-  const by = id => {if(!elements.has(id)) elements.set(id,{});return elements.get(id);};
+  const by = id => {if(!elements.has(id)) elements.set(id,{addEventListener(type,fn){this['on'+type]=fn;}});return elements.get(id);};
   const {score,level,summary,update} = new Function('model','by',take('function score(w,a)','by(\'fm87-xlsx\').onchange')+take('function hasDocumentedEvidence(raw)','by(\'fm88-report\').onclick')+';return {score,level,summary,update};')(model,by);
   for (let w=1;w<=4;w++) {
     assert.deepEqual(['','Ні','Частково','Так','Не встановлено'].map(a=>score(w,a)),[0,0,Math.max(1,w-1),w,w]);
@@ -178,6 +178,19 @@ function auditAML(html) {
   }
   model.special=[row];
   console.log('AML: відповіді ПЕП-КБВ — 8/8');
+  const dueStatus = new Function(take('function validReviewDate','function specialReview')+';return reviewDueStatus')();
+  for(const [date,expected] of [
+    ['','Дата не визначена'],['2026-02-30','Дата не визначена'],
+    ['2026-12-04','Прострочено'],['2026-12-05','Строк сьогодні'],
+    ['2026-12-06','Наближається строк'],['2027-01-04','Наближається строк'],
+    ['2027-01-05','Строк не настав'],['2028-02-29','Строк не настав']
+  ]) assert.equal(dueStatus(date,'2026-12-05'),expected);
+  assert.match(html,/id="fm88-due"/);
+  assert.match(script,/reassessmentDue:by\('fm88-due'\).value/);
+  assert.match(script,/reassessmentStatus:reviewDueStatus/);
+  assert.match(script,/savedFields=\['fm88-due'/);
+  console.log('AML: строки переоцінки — 8/8');
+
 
 
   // Індикатори не додають балів, але незавершена перевірка потребує розгляду.
