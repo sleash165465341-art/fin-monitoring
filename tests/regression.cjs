@@ -139,6 +139,24 @@ function auditAML(html) {
     }
   }
   console.log('AML: заглушки спеціальних перевірок — 10/10');
+  // Дата перегляду ПЕП-КБВ: календарна коректність та узгодженість звіту.
+  row.inputs[1].label='Дата перегляду';
+  for (const [value,pending] of [
+    ['2026-12-05',0], ['2027-01-01',0], ['2024-02-29',0],
+    ['2026-02-29',1], ['2026-04-31',1], ['2026-13-01',1],
+    ['',1], ['Н/Д',1], ['0000-01-01',1]
+  ]) {
+    row.inputs[1].c.value=value;
+    assert.equal(summary().specialPending,pending,value);
+    assert.equal(summary().points,0);
+    update();
+    assert.match(summary().preliminary,pending?/незавершені спеціальні перевірки/:/Низький/);
+    assert.match(by('fm87-level').textContent,pending?/незавершені спеціальні перевірки/:/Низький/);
+  }
+  delete row.inputs[1].label;
+  row.inputs[1].c.value='Джерело';
+  console.log('AML: календарні дати перегляду — 9/9');
+
   // Індикатори не додають балів, але незавершена перевірка потребує розгляду.
   criterion.answer.value='Ні';
   row.inputs[1].c.value='Джерело';
