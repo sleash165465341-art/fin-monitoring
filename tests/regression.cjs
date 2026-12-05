@@ -156,6 +156,29 @@ function auditAML(html) {
   delete row.inputs[1].label;
   row.inputs[1].c.value='Джерело';
   console.log('AML: календарні дати перегляду — 9/9');
+  // ПЕП-КБВ: визначені відповіді, обґрунтування та узгодженість звіту.
+  model.special=[{module:'PEP-КБВ',inputs:[
+    {label:'Відповідь',c:{value:''}},
+    {label:'Документований висновок',c:{value:''}},
+    {label:'Дата перегляду',c:{value:'2027-01-01'}},
+    {label:'Джерело',c:{value:'Витяг з реєстру'}}
+  ]}];
+  const pep=model.special[0].inputs;
+  for(const [answer,reason,pending] of [
+    ['Так','Витяг',0],['Ні','Витяг',0],['Не встановлено','Витяг',1],
+    ['','Витяг',1],['довільно','Витяг',1],
+    ['Не застосовується','Клієнт ФО',0],['Не застосовується','Н/Д',1],['Так','',1]
+  ]){
+    pep[0].c.value=answer;pep[1].c.value=reason;
+    update();
+    assert.equal(summary().specialPending,pending);
+    assert.equal(summary().points,0);
+    assert.match(summary().preliminary,pending?/незавершені спеціальні перевірки/:/Низький/);
+    assert.match(by('fm87-level').textContent,pending?/незавершені спеціальні перевірки/:/Низький/);
+  }
+  model.special=[row];
+  console.log('AML: відповіді ПЕП-КБВ — 8/8');
+
 
   // Індикатори не додають балів, але незавершена перевірка потребує розгляду.
   criterion.answer.value='Ні';
