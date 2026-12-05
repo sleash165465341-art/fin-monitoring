@@ -307,3 +307,52 @@ async function auditZip(html) {
   console.log('Межі ZIP/XLSX: 8/8');
 }
 auditZip(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
+
+async function auditZipLimits(html) {
+  const assert = require('node:assert/strict');
+  const {TextDecoder} = require('node:util');
+  const start=html.indexOf('async function unzip(f)');
+  const end=html.indexOf('function node(tag,value)',start);
+  assert.ok(start>=0 && end>start);
+  let cancelled=0, reads=0, chunks=[];
+  const BlobMock=class {
+    constructor(parts){this.parts=parts;}
+    stream(){return {pipeThrough:()=>({getReader:()=>({
+      read:async()=>{reads++;return chunks.length?{done:false,value:chunks.shift()}:{done:true};},
+      cancel:async()=>{cancelled++;}
+    })})};}
+    async arrayBuffer(){return Uint8Array.from(this.parts.flatMap(p=>Array.from(p))).buffer;}
+  };
+  const unzip=new Function('text','Blob','DecompressionStream',html.slice(start,end)+';return unzip;')(new TextDecoder(),BlobMock,class {});
+  function fixture(sizes){
+    const n=sizes.length, central=32*n, end=central+47*n;
+    const b=new Uint8Array(end+22),v=new DataView(b.buffer);
+    sizes.forEach((raw,i)=>{
+      const off=32*i,p=central+47*i;
+      v.setUint32(off,0x04034b50,true);v.setUint16(off+26,1,true);
+      b[off+30]=97+i;
+      v.setUint32(p,0x02014b50,true);v.setUint16(p+10,8,true);
+      v.setUint32(p+20,1,true);v.setUint32(p+24,raw,true);
+      v.setUint16(p+28,1,true);v.setUint32(p+42,off,true);b[p+46]=97+i;
+    });
+    v.setUint32(end,0x06054b50,true);v.setUint16(end+8,n,true);v.setUint16(end+10,n,true);
+    v.setUint32(end+12,47*n,true);v.setUint32(end+16,central,true);
+    return {size:b.length,arrayBuffer:async()=>b.buffer};
+  }
+  await unzip(fixture([8000000,8000000,8000000,8000000]));
+  await assert.rejects(()=>unzip(fixture([8000000,8000000,8000000,8000000,1])),/32 МБ/);
+  await assert.rejects(()=>unzip(fixture([8000001])),/Завеликий/);
+  const get=await unzip(fixture([2]));
+  chunks=[Uint8Array.of(120),Uint8Array.of(121)];
+  assert.equal(await get('a'),'xy');
+  assert.equal(cancelled,0);
+  chunks=[Uint8Array.of(120,121,122),Uint8Array.of(123)];
+  reads=0;
+  await assert.rejects(()=>get('a'),/Некоректний розпакований розмір/);
+  assert.equal(cancelled,1);assert.equal(reads,1);
+  chunks=[Uint8Array.of(120)];
+  await assert.rejects(()=>get('a'),/Некоректний розпакований розмір/);
+  assert.equal(cancelled,1);
+  console.log('Ліміти розпакування XLSX: 6/6');
+}
+auditZipLimits(fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8')).catch(error=>{console.error(error);process.exitCode=1;});
