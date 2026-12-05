@@ -177,6 +177,8 @@ function auditAML(html) {
   for (const [evidence,valid] of [
     ['',false], ['—',false], ['Н/Д',false], ['N/A',false],
     ['Не перевірено.',false], ['невідомо',false],
+    ['Н / Д',false], ['Н.Д.',false], ['N.A.',false],
+    ['Не\u200b перевірено',false], ['\uFEFFН/Д',false],
     ['ЄДР, витяг 05.12.2026',true],
     ['Не застосовується: клієнт ФО',true]
   ]) {
@@ -207,7 +209,7 @@ function auditAML(html) {
   assert.equal(summary().preliminary,'Неприйнятно високий');
   assert.equal(summary().points,4);
   assert.match(by('fm87-level').textContent,/Критичний сигнал/);
-  console.log('AML: єдиний контроль доказів — 17/17');
+  console.log('AML: єдиний контроль доказів — 27/27');
   console.log('AML: індикатори — 7/7');
   console.log('AML: спеціальні перевірки — 8/8');
   console.log('AML: 6 регресій підсумку звіту — пройдено');
