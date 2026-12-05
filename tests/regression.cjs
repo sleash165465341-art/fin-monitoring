@@ -137,8 +137,13 @@ function auditAML(html) {
     if(pending) {
       assert.match(q.preliminary,/незавершені або невизначені індикатори/);
       assert.match(by('fm87-level').textContent,/незавершені або невизначені індикатори/);
+    } else if(answer==='Так') {
+      assert.match(q.preliminary,/підтверджені індикатори/);
+      assert.match(by('fm87-level').textContent,/підтверджені індикатори/);
+      assert.match(q.preliminary,/Низький/);
     } else {
       assert.equal(q.preliminary,'Низький');
+      assert.doesNotMatch(by('fm87-level').textContent,/підтверджені індикатори/);
       assert.match(by('fm87-level').textContent,/Низький/);
     }
   }
