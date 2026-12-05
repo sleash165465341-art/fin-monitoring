@@ -227,6 +227,15 @@ function auditAML(html) {
   assert.equal(summary().preliminary,'Неприйнятно високий');
   assert.equal(summary().points,4);
   assert.match(by('fm87-level').textContent,/Критичний сигнал/);
+  model.special=[{module:'Санкції-терор',inputs:[{label:'Результат',c:{value:'Підтверджений збіг'}},{label:'Джерело',c:{value:''}}]}];
+  for(const answer of ['','Ні','Так','Не встановлено']){
+    criterion.answer.value=answer;
+    update();
+    assert.equal(summary().sanctionsConfirmed,1);
+    assert.match(summary().preliminary,/КРИТИЧНИЙ САНКЦІЙНИЙ/);
+    assert.match(by('fm87-level').textContent,/Критичний санкційний/);
+    assert.equal(summary().points,score(4,answer));
+  }
   console.log('AML: єдиний контроль доказів — 27/27');
   console.log('AML: індикатори — 7/7');
   console.log('AML: спеціальні перевірки — 8/8');
