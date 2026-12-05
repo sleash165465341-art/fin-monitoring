@@ -201,6 +201,14 @@ function auditAML(html) {
   assert.match(html,/id="fm88-calc-due"/);
   assert.match(script,/savedFields=\['fm88-due','fm88-last','fm88-period'/);
   console.log('AML: калькулятор переоцінки — 11/11');
+  const eligible = new Function(take('function eligibleReviewRisk','function calculateReviewDue')+';return eligibleReviewRisk')();
+  for(const [risk,expected] of [['Низький',true],['Середній',true],['Високий',true],['Неприйнятно високий',false],['',false],['інший',false]]) assert.equal(eligible(risk),expected);
+  assert.match(html,/id="fm88-approved-risk"/);
+  assert.match(script,/reassessmentApprovedRisk:by\('fm88-approved-risk'\).value/);
+  assert.match(script,/reassessmentIntervalMonths:by\('fm88-period'\).value/);
+  assert.match(script,/if\(!eligibleReviewRisk\(risk\)\)/);
+  console.log('AML: погоджений рівень ризику — 6/6');
+
 
 
 
