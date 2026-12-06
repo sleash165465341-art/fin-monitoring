@@ -73,4 +73,12 @@ for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06
  }
  for(const [ratio,expected] of [[0,'Низький'],[0.199999,'Низький'],[0.2,'Середній'],[0.449999,'Середній'],[0.45,'Високий'],[0.699999,'Високий'],[0.7,'Неприйнятно високий'],[1,'Неприйнятно високий']])eq(scoring.level(ratio),expected);
 
+// Critical criteria must not be overridden by documented judgment.
+for(const risk of ['Низький','Середній','Високий']){
+ eq(Boolean(f.reviewApprovalWarning({...q,critical:1,preliminary:'Неприйнятно високий'},risk,'Документ 123')),true);
+}
+eq(f.reviewApprovalWarning({...q,critical:1},'Неприйнятно високий',''),'');
+eq(f.reviewApprovalWarning({...q,critical:0},'Низький','Документ 123'),'');
+eq(Boolean(f.reviewApprovalWarning({...q,critical:1,sanctionsConfirmed:1},'Високий','Документ 123')),true);
+
 console.log('AML review regression: '+count+' passed');
