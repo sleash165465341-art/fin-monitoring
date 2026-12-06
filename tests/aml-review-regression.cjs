@@ -25,7 +25,7 @@ for(const [date,months,expected] of [['2024-01-31',1,'2024-02-29'],['2025-01-31'
 for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06','Строк сьогодні'],['2027-01-05','Наближається строк'],['2027-01-06','Строк не настав'],['','Дата не визначена']])eq(f.reviewDueStatus(date,'2026-12-06'),status);
 
  // Journal regression: fixed reference date, synthetic records only.
- const journalNames=['logEntryStatus','filterReviewLog','sortReviewLog','summarizeReviewLog','reviewLogCsv'];
+ const journalNames=['logEntryStatus','reviewLogDecisionKind','filterReviewLog','sortReviewLog','summarizeReviewLog','reviewLogCsv'];
  const j=Function('reviewDueStatus',journalNames.map(extract).join('\n')+';return {'+journalNames.join(',')+'}')(d=>f.reviewDueStatus(d,'2026-12-06'));
  const rows=[{id:1,risk:'Низький',due:'2027-02-01'},{id:2,risk:'Високий',due:'2026-12-05'},{id:3,risk:'Неприйнятно високий',due:''},{id:4,risk:'Середній',due:'2026-12-06'},{id:5,risk:'Високий',due:'2026-12-01'}];
  eq(j.sortReviewLog(rows).map(x=>x.id).join(','),'3,5,2,4,1');
@@ -88,5 +88,26 @@ eq(decision(q,'Неприйнятно високий').startsWith('Потріб�
 eq(j.reviewLogCsv([{id:1,risk:'Неприйнятно високий',due:'',decisionStatus:pending}]).includes(pending),true);
 eq(j.reviewLogCsv(rows).includes('Не зафіксовано'),true);
 eq(j.reviewLogCsv([]).includes('Статус рішення'),true);
+
+
+ // Decision filters: legacy records must remain visible for follow-up.
+ const decisions=[
+ {id:11,risk:'Низький',due:'2027-02-01',decisionStatus:'Погоджений рівень для планової переоцінки'},
+ {id:12,risk:'Неприйнятно високий',due:'',decisionStatus:pending},
+ {id:13,risk:'Неприйнятно високий',due:'',decisionStatus:decision(q,'Неприйнятно високий')},
+ {id:14,risk:'Високий',due:'2026-12-05'},
+ {id:15,risk:'Неприйнятно високий',due:'',decisionStatus:'Погоджений рівень для планової переоцінки'}
+ ];
+ const ids=(risk,status,kind)=>j.filterReviewLog(decisions,risk,status,kind).map(e=>e.id).join(',');
+ eq(ids('','',''),'11,12,13,14,15');
+ eq(ids('','','pending'),'12,13,14,15');
+ eq(ids('','','provisional'),'12');
+ eq(ids('','','separate'),'13');
+ eq(ids('','','unknown'),'14,15');
+ eq(ids('','','approved'),'11');
+ eq(ids('Неприйнятно високий','','pending'),'12,13,15');
+ eq(ids('','Прострочено','pending'),'14');
+ eq(j.filterReviewLog([],'','','pending').length,0);
+ eq(ids('Низький','','pending'),'');
 
 console.log('AML review regression: '+count+' passed');
