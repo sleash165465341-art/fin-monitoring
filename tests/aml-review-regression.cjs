@@ -110,4 +110,13 @@ eq(j.reviewLogCsv([]).includes('Статус рішення'),true);
  eq(j.filterReviewLog([],'','','pending').length,0);
  eq(ids('Низький','','pending'),'');
 
+
+// Unresolved criteria cannot be converted to final approval by judgment alone.
+for(const risk of ['Низький','Середній','Високий']){
+ eq(Boolean(f.reviewApprovalWarning({...q,uncertain:1},risk,'Документ 123')),true);
+}
+eq(f.reviewApprovalWarning({...q,uncertain:1},'Неприйнятно високий',''),'');
+eq(decision({...q,uncertain:1},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
+eq(decision({...q,uncertain:0},'Неприйнятно високий').startsWith('Потрібне окреме рішення'),true);
+
 console.log('AML review regression: '+count+' passed');
