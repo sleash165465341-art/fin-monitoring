@@ -44,4 +44,25 @@ for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06
  eq(j.reviewLogCsv([]).split('\r\n').length,1);
  eq(j.reviewLogCsv([{id:6,risk:'a"b',due:''}]).includes('"a""b"'),true);
 
+
+ // Special checks: synthetic input controls, no personal data.
+ const specialNames=['hasDocumentedEvidence','validReviewDate','specialReview','indicatorPending'];
+ const s=Function(specialNames.map(extract).join('\n')+';return {'+specialNames.join(',')+'}')();
+ const field=(label,value)=>({label,c:{value}});
+ const row=(module,...inputs)=>({module,inputs});
+ eq(s.specialReview([]),0);
+ eq(s.specialReview([row('PEP-КБВ')]),1);
+ eq(s.specialReview([row('PEP-КБВ',field('Відповідь','Так'))]),0);
+ eq(s.specialReview([row('PEP-КБВ',field('Відповідь',''))]),1);
+ eq(s.specialReview([row('PEP-КБВ',field('Відповідь','Не застосовується'))]),1);
+ eq(s.specialReview([row('PEP-КБВ',field('Відповідь','Не застосовується'),field('Документований висновок','Документ 123'))]),0);
+ eq(s.specialReview([row('Санкції-терор',field('Результат','Підтверджений збіг'))]),0);
+ eq(s.specialReview([row('Санкції-терор',field('Результат','Збігів не виявлено'))]),0);
+ eq(s.specialReview([row('Санкції-терор',field('Результат','Невідомо'))]),1);
+ eq(s.specialReview([row('PEP-КБВ',field('Дата перегляду','2025-02-29'))]),1);
+ eq(s.specialReview([row('PEP-КБВ',field('Дата перегляду','2024-02-29'))]),0);
+ eq(s.indicatorPending([{answer:{value:'Так'},evidence:{value:'Документ 123'}}]),0);
+ eq(s.indicatorPending([{answer:{value:'Ні'},evidence:{value:''}}]),1);
+ eq(s.indicatorPending([{answer:{value:'Не встановлено'},evidence:{value:'Документ 123'}}]),1);
+
 console.log('AML review regression: '+count+' passed');
