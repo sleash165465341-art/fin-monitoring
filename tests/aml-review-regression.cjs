@@ -81,4 +81,12 @@ eq(f.reviewApprovalWarning({...q,critical:1},'Неприйнятно висок�
 eq(f.reviewApprovalWarning({...q,critical:0},'Низький','Документ 123'),'');
 eq(Boolean(f.reviewApprovalWarning({...q,critical:1,sanctionsConfirmed:1},'Високий','Документ 123')),true);
 
+const decision=Function(extract('reviewDecisionStatus')+';return reviewDecisionStatus')();
+const pending=decision({...q,specialPending:1},'Неприйнятно високий');
+eq(pending.startsWith('Попередня фіксація'),true);
+eq(decision(q,'Неприйнятно високий').startsWith('Потрібне окреме рішення'),true);
+eq(j.reviewLogCsv([{id:1,risk:'Неприйнятно високий',due:'',decisionStatus:pending}]).includes(pending),true);
+eq(j.reviewLogCsv(rows).includes('Не зафіксовано'),true);
+eq(j.reviewLogCsv([]).includes('Статус рішення'),true);
+
 console.log('AML review regression: '+count+' passed');
