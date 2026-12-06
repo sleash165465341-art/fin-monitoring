@@ -119,4 +119,11 @@ eq(f.reviewApprovalWarning({...q,uncertain:1},'Неприйнятно висок
 eq(decision({...q,uncertain:1},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
 eq(decision({...q,uncertain:0},'Неприйнятно високий').startsWith('Потрібне окреме рішення'),true);
 
+
+// Calendar boundaries and invalid reference dates.
+for(const [date,months,expected] of [['0001-01-31',1,'0001-02-28'],['0099-12-31',1,'0100-01-31'],['9999-12-01',1,''],['9999-11-30',1,'9999-12-30'],['2000-01-31',1,'2000-02-29'],['1900-01-31',1,'1900-02-28']])eq(f.calculateReviewDue(date,months),expected);
+for(const invalid of ['',null,0,'2026-02-30','bad','0000-01-01'])eq(f.reviewDueStatus('2026-12-07',invalid),'Дата не визначена');
+eq(f.validReviewDate(null),false);
+eq(f.validReviewDate(['2026-12-07']),false);
+
 console.log('AML review regression: '+count+' passed');
