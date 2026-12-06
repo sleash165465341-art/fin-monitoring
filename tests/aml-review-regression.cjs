@@ -65,4 +65,12 @@ for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06
  eq(s.indicatorPending([{answer:{value:'Ні'},evidence:{value:''}}]),1);
  eq(s.indicatorPending([{answer:{value:'Не встановлено'},evidence:{value:'Документ 123'}}]),1);
 
+
+ // Scoring regression: imported methodology weights and exact thresholds.
+ const scoring=Function(['score','level'].map(extract).join('\n')+';return {score,level}')();
+ for(const w of [1,2,3,4]){
+   for(const [answer,expected] of [['',0],['Ні',0],['Так',w],['Не встановлено',w],['Частково',Math.max(1,w-1)]])eq(scoring.score(w,answer),expected);
+ }
+ for(const [ratio,expected] of [[0,'Низький'],[0.199999,'Низький'],[0.2,'Середній'],[0.449999,'Середній'],[0.45,'Високий'],[0.699999,'Високий'],[0.7,'Неприйнятно високий'],[1,'Неприйнятно високий']])eq(scoring.level(ratio),expected);
+
 console.log('AML review regression: '+count+' passed');
