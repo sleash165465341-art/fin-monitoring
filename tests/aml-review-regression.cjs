@@ -23,4 +23,25 @@ eq(Boolean(f.reviewApprovalWarning(null,'Високий','')),true);
 eq(f.reviewApprovalWarning({...q,sanctionsConfirmed:1},'Неприйнятно високий',''),'');
 for(const [date,months,expected] of [['2024-01-31',1,'2024-02-29'],['2025-01-31',1,'2025-02-28'],['2025-02-29',1,''],['2025-01-01',0,''],['2025-01-01',1.5,'']])eq(f.calculateReviewDue(date,months),expected);
 for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06','Строк сьогодні'],['2027-01-05','Наближається строк'],['2027-01-06','Строк не настав'],['','Дата не визначена']])eq(f.reviewDueStatus(date,'2026-12-06'),status);
+
+ // Journal regression: fixed reference date, synthetic records only.
+ const journalNames=['logEntryStatus','filterReviewLog','sortReviewLog','summarizeReviewLog','reviewLogCsv'];
+ const j=Function('reviewDueStatus',journalNames.map(extract).join('\n')+';return {'+journalNames.join(',')+'}')(d=>f.reviewDueStatus(d,'2026-12-06'));
+ const rows=[{id:1,risk:'Низький',due:'2027-02-01'},{id:2,risk:'Високий',due:'2026-12-05'},{id:3,risk:'Неприйнятно високий',due:''},{id:4,risk:'Середній',due:'2026-12-06'},{id:5,risk:'Високий',due:'2026-12-01'}];
+ eq(j.sortReviewLog(rows).map(x=>x.id).join(','),'3,5,2,4,1');
+ eq(rows.map(x=>x.id).join(','),'1,2,3,4,5');
+ eq(j.filterReviewLog(rows,'Високий','Прострочено').length,2);
+ eq(j.filterReviewLog(rows,'Низький','Прострочено').length,0);
+ eq(j.filterReviewLog(rows,'','Окреме рішення').length,1);
+ eq(j.filterReviewLog(rows,'','').length,5);
+ eq(JSON.stringify(j.summarizeReviewLog(rows)),JSON.stringify({counts:[1,1,2,1],overdue:2,today:1,total:5}));
+ eq(JSON.stringify(j.summarizeReviewLog([])),JSON.stringify({counts:[0,0,0,0],overdue:0,today:0,total:0}));
+ const csv=j.reviewLogCsv(rows);
+ eq(csv.charCodeAt(0),0xFEFF);
+ eq(csv.split('\r\n').length,6);
+ eq(csv.split('\r\n')[1].startsWith('"3";'),true);
+ eq(csv.includes('"Окреме рішення"'),true);
+ eq(j.reviewLogCsv([]).split('\r\n').length,1);
+ eq(j.reviewLogCsv([{id:6,risk:'a"b',due:''}]).includes('"a""b"'),true);
+
 console.log('AML review regression: '+count+' passed');
