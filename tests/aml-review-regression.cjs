@@ -153,4 +153,7 @@ for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:
 // Invalid counters must keep unacceptable-risk records provisional, not complete.
 for(const k of ['sanctionsConfirmed','critical','uncertain','specialPending','indicatorPending','answered','total','documented'])for(const v of [undefined,null,-1,NaN,Infinity,0.5,'0'])eq(decision({...q,[k]:v},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
 for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:11},{answered:9,documented:10}])eq(decision({...q,...patch},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
+// Invalid preliminary risk must not be overridden by judgment.
+for(const preliminary of [null,undefined,42,'','НЕ ЗАПОВНЕНО','невідомо','Високий '])eq(Boolean(f.reviewApprovalWarning({...q,preliminary},'Високий','Документ 123')),true);
+for(const preliminary of ['Високий','ПОТРІБЕН РОЗГЛЯД — підтверджені індикатори; документуйте рішення. Рівень за балами: Високий'])eq(f.reviewApprovalWarning({...q,preliminary},'Високий','Документ 123'),'');
 console.log('AML review regression: '+count+' passed');
