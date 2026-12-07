@@ -141,4 +141,10 @@ for(const risk of ['',null,undefined,'невідомо','Високий ',42]){
 eq(j.reviewLogCsv([]).includes('Час фіксації (UTC)'),true);
 eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',recordedAt:'2026-12-07T05:37:41.000Z'}]).includes('"2026-12-07T05:37:41.000Z"'),true);
 eq(j.reviewLogCsv(rows).split('\r\n')[1].endsWith(';""'),true);
+// Decision classification: malformed or unknown risk must never be approved.
+const approvedStatus='Погоджений рівень для планової переоцінки';
+for(const risk of ['Низький','Середній','Високий'])eq(j.reviewLogDecisionKind({risk,decisionStatus:approvedStatus}),'approved');
+for(const risk of ['',null,undefined,42,'Високий ','невідомо','Неприйнятно високий'])eq(j.reviewLogDecisionKind({risk,decisionStatus:approvedStatus}),'unknown');
+for(const entry of [null,undefined,{},42,{risk:'Високий',decisionStatus:42}])eq(j.reviewLogDecisionKind(entry),'unknown');
+eq(j.filterReviewLog([{risk:'невідомо',decisionStatus:approvedStatus}],'','','pending').length,1);
 console.log('AML review regression: '+count+' passed');
