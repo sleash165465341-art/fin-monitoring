@@ -14,7 +14,7 @@ const names=['hasDocumentedEvidence','validReviewDate','calculateReviewDue','rev
 const f=Function(names.map(extract).join('\n')+';return {'+names.join(',')+'}')();
 let count=0;
 function eq(a,b){assert.equal(a,b);count++}
-const q={sanctionsConfirmed:0,specialPending:0,indicatorPending:0,answered:10,total:10,documented:10,preliminary:'Високий'};
+const q={critical:0,uncertain:0,sanctionsConfirmed:0,specialPending:0,indicatorPending:0,answered:10,total:10,documented:10,preliminary:'Високий'};
 eq(f.reviewApprovalWarning(q,'Високий',''),'');
 for(const patch of [{sanctionsConfirmed:1},{specialPending:1},{indicatorPending:1},{answered:9},{documented:9}])eq(Boolean(f.reviewApprovalWarning({...q,...patch},'Високий','')),true);
 eq(Boolean(f.reviewApprovalWarning(q,'Низький','невідомо')),true);
@@ -147,4 +147,6 @@ for(const risk of ['Низький','Середній','Високий'])eq(j.re
 for(const risk of ['',null,undefined,42,'Високий ','невідомо','Неприйнятно високий'])eq(j.reviewLogDecisionKind({risk,decisionStatus:approvedStatus}),'unknown');
 for(const entry of [null,undefined,{},42,{risk:'Високий',decisionStatus:42}])eq(j.reviewLogDecisionKind(entry),'unknown');
 eq(j.filterReviewLog([{risk:'невідомо',decisionStatus:approvedStatus}],'','','pending').length,1);
+for(const k of ['sanctionsConfirmed','critical','uncertain','specialPending','indicatorPending','answered','total','documented'])for(const v of [undefined,null,-1,NaN,Infinity,0.5,'0'])eq(Boolean(f.reviewApprovalWarning({...q,[k]:v},'Високий','Документ 123')),true);
+for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:11},{answered:9,documented:10}])eq(Boolean(f.reviewApprovalWarning({...q,...patch},'Високий','Документ 123')),true);
 console.log('AML review regression: '+count+' passed');
