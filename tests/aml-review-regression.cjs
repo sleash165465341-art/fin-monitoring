@@ -137,4 +137,8 @@ eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',decisionStatus:'Докум
 for(const risk of ['',null,undefined,'невідомо','Високий ',42]){
  eq(Boolean(f.reviewApprovalWarning(q,risk,'Документ 123')),true);
 }
+// Journal timestamps are exported without adding client identifiers.
+eq(j.reviewLogCsv([]).includes('Час фіксації (UTC)'),true);
+eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',recordedAt:'2026-12-07T05:37:41.000Z'}]).includes('"2026-12-07T05:37:41.000Z"'),true);
+eq(j.reviewLogCsv(rows).split('\r\n')[1].endsWith(';""'),true);
 console.log('AML review regression: '+count+' passed');
