@@ -81,7 +81,7 @@ eq(f.reviewApprovalWarning({...q,critical:1},'Неприйнятно висок�
 eq(f.reviewApprovalWarning({...q,critical:0},'Низький','Документ 123'),'');
 eq(Boolean(f.reviewApprovalWarning({...q,critical:1,sanctionsConfirmed:1},'Високий','Документ 123')),true);
 
-const decision=Function(extract('reviewDecisionStatus')+';return reviewDecisionStatus')();
+const decision=Function('reviewApprovalWarning',extract('reviewDecisionStatus')+';return reviewDecisionStatus')(f.reviewApprovalWarning);
 const pending=decision({...q,specialPending:1},'Неприйнятно високий');
 eq(pending.startsWith('Попередня фіксація'),true);
 eq(decision(q,'Неприйнятно високий').startsWith('Потрібне окреме рішення'),true);
@@ -156,4 +156,12 @@ for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:
 // Invalid preliminary risk must not be overridden by judgment.
 for(const preliminary of [null,undefined,42,'','НЕ ЗАПОВНЕНО','невідомо','Високий '])eq(Boolean(f.reviewApprovalWarning({...q,preliminary},'Високий','Документ 123')),true);
 for(const preliminary of ['Високий','ПОТРІБЕН РОЗГЛЯД — підтверджені індикатори; документуйте рішення. Рівень за балами: Високий'])eq(f.reviewApprovalWarning({...q,preliminary},'Високий','Документ 123'),'');
+// Decision status must independently enforce approval validation.
+eq(decision(q,'Високий',''),approvedStatus);
+eq(decision(q,'Низький','Документ 123'),approvedStatus);
+eq(decision(q,'Низький',''), 'Не погоджено');
+for(const risk of ['Низький','Середній','Високий','невідомо',42]) {
+ for(const patch of [{critical:1},{sanctionsConfirmed:1},{uncertain:1},{specialPending:1},{indicatorPending:1},{answered:9},{documented:9},{total:0},{preliminary:'невідомо'}])eq(decision({...q,...patch},risk,'Документ 123'),'Не погоджено');
+ eq(decision(null,risk,'Документ 123'),'Не погоджено');
+}
 console.log('AML review regression: '+count+' passed');
