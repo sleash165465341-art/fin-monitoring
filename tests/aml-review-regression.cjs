@@ -126,4 +126,11 @@ for(const invalid of ['',null,0,'2026-02-30','bad','0000-01-01'])eq(f.reviewDueS
 eq(f.validReviewDate(null),false);
 eq(f.validReviewDate(['2026-12-07']),false);
 
+
+// CSV formula injection: protect text cells, including leading whitespace.
+for(const value of ['=1+1','+1','-1','@SUM(1)','  =1','\ttext','\rtext','\ntext','\uFEFF=1']){
+ eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',decisionStatus:value}]).includes('"'+ "'"+value+'"'),true);
+}
+eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',decisionStatus:'Документ 123'}]).includes('"Документ 123"'),true);
+
 console.log('AML review regression: '+count+' passed');
