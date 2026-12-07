@@ -164,4 +164,17 @@ for(const risk of ['Низький','Середній','Високий','нев�
  for(const patch of [{critical:1},{sanctionsConfirmed:1},{uncertain:1},{specialPending:1},{indicatorPending:1},{answered:9},{documented:9},{total:0},{preliminary:'невідомо'}])eq(decision({...q,...patch},risk,'Документ 123'),'Не погоджено');
  eq(decision(null,risk,'Документ 123'),'Не погоджено');
 }
+
+// Exact decision statuses must agree with the recorded risk.
+for(const [status,kind] of [[pending,'provisional'],[decision(q,'Неприйнятно високий'),'separate']]){
+ for(const risk of ['Низький','Середній','Високий','',null,42,'Неприйнятно високий']){
+  eq(j.reviewLogDecisionKind({risk,decisionStatus:status}),risk==='Неприйнятно високий'?kind:'unknown');
+ }
+ for(const malformed of [status+'!',status.split(' — ')[0], ' '+status]){
+  const entry={risk:'Неприйнятно високий',decisionStatus:malformed};
+  eq(j.reviewLogDecisionKind(entry),'unknown');
+  eq(j.filterReviewLog([entry],'','','pending').length,1);
+ }
+}
+
 console.log('AML review regression: '+count+' passed');
