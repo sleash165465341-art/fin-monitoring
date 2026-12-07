@@ -149,4 +149,8 @@ for(const entry of [null,undefined,{},42,{risk:'Високий',decisionStatus:4
 eq(j.filterReviewLog([{risk:'невідомо',decisionStatus:approvedStatus}],'','','pending').length,1);
 for(const k of ['sanctionsConfirmed','critical','uncertain','specialPending','indicatorPending','answered','total','documented'])for(const v of [undefined,null,-1,NaN,Infinity,0.5,'0'])eq(Boolean(f.reviewApprovalWarning({...q,[k]:v},'Високий','Документ 123')),true);
 for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:11},{answered:9,documented:10}])eq(Boolean(f.reviewApprovalWarning({...q,...patch},'Високий','Документ 123')),true);
+
+// Invalid counters must keep unacceptable-risk records provisional, not complete.
+for(const k of ['sanctionsConfirmed','critical','uncertain','specialPending','indicatorPending','answered','total','documented'])for(const v of [undefined,null,-1,NaN,Infinity,0.5,'0'])eq(decision({...q,[k]:v},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
+for(const patch of [{total:0,answered:0,documented:0},{answered:11},{documented:11},{answered:9,documented:10}])eq(decision({...q,...patch},'Неприйнятно високий').startsWith('Попередня фіксація'),true);
 console.log('AML review regression: '+count+' passed');
