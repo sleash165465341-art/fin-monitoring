@@ -133,4 +133,8 @@ for(const value of ['=1+1','+1','-1','@SUM(1)','  =1','\ttext','\rtext','\ntext'
 }
 eq(j.reviewLogCsv([{id:1,risk:'Високий',due:'',decisionStatus:'Документ 123'}]).includes('"Документ 123"'),true);
 
+// Reject invalid risk values even with documented judgment.
+for(const risk of ['',null,undefined,'невідомо','Високий ',42]){
+ eq(Boolean(f.reviewApprovalWarning(q,risk,'Документ 123')),true);
+}
 console.log('AML review regression: '+count+' passed');
