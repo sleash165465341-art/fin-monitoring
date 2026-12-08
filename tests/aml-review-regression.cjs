@@ -177,4 +177,10 @@ for(const [status,kind] of [[pending,'provisional'],[decision(q,'Неприйн�
  }
 }
 
+// CSV validation column must agree with the journal decision filter.
+eq(j.reviewLogCsv([]).includes('"Результат валідації рішення"'),true);
+for(const [entry,label] of [[decisions[0],'Погоджено'],[decisions[1],'Попередня фіксація'],[decisions[2],'Потрібне окреме рішення'],[decisions[3],'Потребує опрацювання'],[decisions[4],'Потребує опрацювання']]){
+ const line=j.reviewLogCsv([entry]).split('\r\n')[1];
+ eq(line.endsWith(';"'+label+'";""'),true);
+}
 console.log('AML review regression: '+count+' passed');
