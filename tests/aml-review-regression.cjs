@@ -194,4 +194,17 @@ for(const entries of [decisions,rows,[],[...decisions,...rows]]){
 eq(html.includes('id="fm88-quick-approved">Рівень ризику погоджено</button>'),true);
 eq(html.includes("approved:'Рівень ризику погоджено'"),true);
 eq(html.includes(" | Рівень ризику погоджено: "),true);
+
+ // Mobile journal: preserve keyboard access, help association and all columns.
+ const mobileRegion=html.match(/<div id="fm88-log-scroll"[^>]*>([\s\S]*?)<\/div>/);
+ eq(Boolean(mobileRegion),true);
+ eq((html.match(/id="fm88-log-scroll"/g)||[]).length,1);
+ eq(mobileRegion[0].includes('tabindex="0"'),true);
+ eq(mobileRegion[0].includes('role="region"'),true);
+ eq(mobileRegion[0].includes('aria-describedby="fm88-log-scroll-help"'),true);
+ eq((html.match(/id="fm88-log-scroll-help"/g)||[]).length,1);
+ eq((mobileRegion[1].match(/<th>/g)||[]).length,7);
+ eq(mobileRegion[1].includes('id="fm88-log-body"'),true);
+ eq(/#fm88-log-scroll\{[^}]*overflow-x:auto/.test(html),true);
+ eq(/#fm88-log-scroll:focus-visible\{[^}]*outline:/.test(html),true);
 console.log('AML review regression: '+count+' passed');
