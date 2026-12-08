@@ -25,7 +25,7 @@ for(const [date,months,expected] of [['2024-01-31',1,'2024-02-29'],['2025-01-31'
 for(const [date,status] of [['2026-12-05','Прострочено'],['2026-12-06','Строк сьогодні'],['2027-01-05','Наближається строк'],['2027-01-06','Строк не настав'],['','Дата не визначена']])eq(f.reviewDueStatus(date,'2026-12-06'),status);
 
  // Journal regression: fixed reference date, synthetic records only.
- const journalNames=['logEntryStatus','reviewLogDecisionKind','filterReviewLog','sortReviewLog','summarizeReviewLog','reviewLogCsv'];
+ const journalNames=['logEntryStatus','reviewLogDecisionKind','reviewLogDecisionLabel','filterReviewLog','sortReviewLog','summarizeReviewLog','reviewLogCsv'];
  const j=Function('reviewDueStatus',journalNames.map(extract).join('\n')+';return {'+journalNames.join(',')+'}')(d=>f.reviewDueStatus(d,'2026-12-06'));
  const rows=[{id:1,risk:'Низький',due:'2027-02-01'},{id:2,risk:'Високий',due:'2026-12-05'},{id:3,risk:'Неприйнятно високий',due:''},{id:4,risk:'Середній',due:'2026-12-06'},{id:5,risk:'Високий',due:'2026-12-01'}];
  eq(j.sortReviewLog(rows).map(x=>x.id).join(','),'3,5,2,4,1');
@@ -181,6 +181,7 @@ for(const [status,kind] of [[pending,'provisional'],[decision(q,'Неприйн�
 eq(j.reviewLogCsv([]).includes('"Результат валідації рішення"'),true);
 for(const [entry,label] of [[decisions[0],'Погоджено'],[decisions[1],'Попередня фіксація'],[decisions[2],'Потрібне окреме рішення'],[decisions[3],'Потребує опрацювання'],[decisions[4],'Потребує опрацювання']]){
  const line=j.reviewLogCsv([entry]).split('\r\n')[1];
+ eq(j.reviewLogDecisionLabel(entry),label);
  eq(line.endsWith(';"'+label+'";""'),true);
 }
 console.log('AML review regression: '+count+' passed');
