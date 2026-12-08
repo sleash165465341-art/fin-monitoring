@@ -179,7 +179,7 @@ for(const [status,kind] of [[pending,'provisional'],[decision(q,'Неприйн�
 
 // CSV validation column must agree with the journal decision filter.
 eq(j.reviewLogCsv([]).includes('"Результат валідації рішення"'),true);
-for(const [entry,label] of [[decisions[0],'Погоджено'],[decisions[1],'Попередня фіксація'],[decisions[2],'Потрібне окреме рішення'],[decisions[3],'Потребує опрацювання'],[decisions[4],'Потребує опрацювання']]){
+for(const [entry,label] of [[decisions[0],'Рівень ризику погоджено'],[decisions[1],'Попередня фіксація'],[decisions[2],'Потрібне окреме рішення'],[decisions[3],'Потребує опрацювання'],[decisions[4],'Потребує опрацювання']]){
  const line=j.reviewLogCsv([entry]).split('\r\n')[1];
  eq(j.reviewLogDecisionLabel(entry),label);
  eq(line.endsWith(';"'+label+'";""'),true);
@@ -191,4 +191,7 @@ for(const entries of [decisions,rows,[],[...decisions,...rows]]){
  eq(kinds.reduce((sum,k)=>sum+j.filterReviewLog(entries,'','',k).length,0),entries.length);
  eq(kinds.slice(1).reduce((sum,k)=>sum+j.filterReviewLog(entries,'','',k).length,0),j.filterReviewLog(entries,'','','pending').length);
 }
+eq(html.includes('id="fm88-quick-approved">Рівень ризику погоджено</button>'),true);
+eq(html.includes("approved:'Рівень ризику погоджено'"),true);
+eq(html.includes(" | Рівень ризику погоджено: "),true);
 console.log('AML review regression: '+count+' passed');
