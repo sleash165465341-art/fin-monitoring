@@ -184,4 +184,11 @@ for(const [entry,label] of [[decisions[0],'Погоджено'],[decisions[1],'�
  eq(j.reviewLogDecisionLabel(entry),label);
  eq(line.endsWith(';"'+label+'";""'),true);
 }
+
+// Journal summary categories must partition all records, including unknown statuses.
+for(const entries of [decisions,rows,[],[...decisions,...rows]]){
+ const kinds=['approved','provisional','separate','unknown'];
+ eq(kinds.reduce((sum,k)=>sum+j.filterReviewLog(entries,'','',k).length,0),entries.length);
+ eq(kinds.slice(1).reduce((sum,k)=>sum+j.filterReviewLog(entries,'','',k).length,0),j.filterReviewLog(entries,'','','pending').length);
+}
 console.log('AML review regression: '+count+' passed');
