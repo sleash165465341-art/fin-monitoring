@@ -207,4 +207,37 @@ eq(html.includes(" | Рівень ризику погоджено: "),true);
  eq(mobileRegion[1].includes('id="fm88-log-body"'),true);
  eq(/#fm88-log-scroll\{[^}]*overflow-x:auto/.test(html),true);
  eq(/#fm88-log-scroll:focus-visible\{[^}]*outline:/.test(html),true);
+
+ // Exercise the actual export button handlers with synthetic DOM and download APIs.
+ const exportIds=['fm88-log-export','fm88-log-export-filtered','fm88-log-risk','fm88-log-filter','fm88-log-decision','fm88-log-status'];
+ const controls=Object.fromEntries(exportIds.map(id=>[id,{value:'',textContent:''}]));
+ const downloads=[],revoked=[];
+ let blob,removed=0,appended=0;
+ const fakeURL={createObjectURL(b){blob=b;return 'blob:test'},revokeObjectURL(u){revoked.push(u)}};
+ const fakeDocument={body:{append(){appended++}},createElement(tag){eq(tag,'a');return {click(){downloads.push({filename:this.download,csv:blob.parts.join(''),type:blob.options.type})},remove(){removed++}}}};
+ class FakeBlob{constructor(parts,options){this.parts=parts;this.options=options}}
+ const start=html.indexOf("by('fm88-log-export').onclick=");
+ const end=html.indexOf("by('fm88-log-clear').onclick=",start);
+ eq(start>=0&&end>start,true);
+ const exportRows=rows.map(e=>({...e,decisionStatus:e.id===2?'=1+1':e.decisionStatus}));
+ Function('by','reviewLog','filterReviewLog','reviewLogCsv','URL','Blob','document','setTimeout',extract('exportReviewLog')+html.slice(start,end))(id=>controls[id],exportRows,j.filterReviewLog,j.reviewLogCsv,fakeURL,FakeBlob,fakeDocument,fn=>fn());
+ const selectExport=(risk,status,decision)=>{controls['fm88-log-risk'].value=risk;controls['fm88-log-filter'].value=status;controls['fm88-log-decision'].value=decision;controls['fm88-log-export-filtered'].onclick()};
+ selectExport('Високий','Прострочено','unknown');
+ eq(downloads.length,1);
+ eq(downloads[0].filename,'finmonitoring-review-log-filtered.csv');
+ eq(downloads[0].csv,j.reviewLogCsv([exportRows[1],exportRows[4]]));
+ eq(downloads[0].csv.includes('"'+ "'" +'=1+1"'),true);
+ eq(downloads[0].type,'text/csv;charset=utf-8');
+ selectExport('Низький','Прострочено','unknown');
+ eq(downloads.length,1);
+ eq(controls['fm88-log-status'].textContent,'Немає записів для експорту');
+ controls['fm88-log-export'].onclick();
+ eq(downloads.length,2);
+ eq(downloads[1].filename,'finmonitoring-review-log.csv');
+ eq(downloads[1].csv,j.reviewLogCsv(exportRows));
+ selectExport('','','');
+ eq(downloads.length,3);
+ eq(downloads[2].csv,downloads[1].csv);
+ eq(removed,3);eq(appended,3);eq(revoked.join(','),'blob:test,blob:test,blob:test');
+
 console.log('AML review regression: '+count+' passed');
