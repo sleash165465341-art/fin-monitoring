@@ -95,3 +95,9 @@ test('Queued commit is rejected if vault locks before acquisition', async () => 
   await assert.rejects(pending,/Історію закрито/);
   assert.equal(storage.has(key),false);
 });
+
+test('Vault fails closed when Web Locks API is unavailable', async () => {
+  const storage = new Map(), v = vault(storage, {});
+  await assert.rejects(v.commitArchive('synthetic',null), /Безпечний запис архіву недоступний/);
+  assert.equal(storage.size,0);
+});
