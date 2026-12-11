@@ -13,7 +13,16 @@ test('Inline JavaScript parses', () => {
     new vm.Script(code, {filename: attrs || 'inline.js'});
   }
 });
-function vault() {
+function queuedLocks() {
+  const tails = new Map();
+  return {request(key, options, fn) {
+    assert.equal(options.mode, 'exclusive');
+    const next = (tails.get(key) || Promise.resolve()).then(fn);
+    tails.set(key, next.catch(() => {}));
+    return next;
+  }};
+}
+function vault(storage = new Map(), locks = queuedLocks()) {
   const script = scripts.find(m => m[1].includes('id="fin-v58-vault-js"'));
   assert.ok(script, 'Vault script missing');
   const end = script[2].lastIndexOf('})();');
@@ -23,10 +32,9 @@ function vault() {
     if (!elements.has(id)) elements.set(id, {value:'', addEventListener(){}, replaceChildren(){}, add(){}});
     return elements.get(id);
   };
-  const storage = new Map();
   const context = vm.createContext({TextEncoder, TextDecoder, crypto:webcrypto, btoa, atob, Option: class {},
     document:{getElementById:element, addEventListener(){}}, window:{addEventListener(){}},
-    navigator:{locks:{request:async (key, options, fn) => fn()}},
+    navigator:{locks},
     localStorage:{getItem:key=>storage.get(key) ?? null, setItem:(key,value)=>storage.set(key,value)},
     validateCase:data=>assert.equal(typeof data.caseId,'string'), clearTimeout, setTimeout});
   vm.runInContext(script[2].slice(0,end)+'globalThis.testVault={write,read,decodeArchive,commitArchive,hide};'+script[2].slice(end),context);
@@ -55,4 +63,35 @@ test('Vault rejects stale writes and writes after locking', async () => {
   v.hide();
   await assert.rejects(v.commitArchive('invalid',a.raw));
   assert.equal((await v.read(pass)).raw,a.raw);
+});
+
+test('Two independent vault contexts reject concurrent stale writes', async () => {
+  const storage = new Map(), locks = queuedLocks();
+  const a = vault(storage, locks), b = vault(storage, locks);
+  const first = await a.read(pass), second = await b.read(pass);
+  const other = {...item, id:'test-2'};
+  const results = await Promise.allSettled([
+    a.write(pass,[item],first.raw), b.write(pass,[other],second.raw)
+  ]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const rejected = results.find(r=>r.status==='rejected');
+  assert.match(rejected.reason.message,/Архів змінився в іншій вкладці/);
+  const winner = results[0].status==='fulfilled' ? item : other;
+  const saved = await a.read(pass);
+  assert.equal(JSON.stringify(saved.items),JSON.stringify([winner]));
+  await b.write(pass,[item,other],saved.raw);
+  assert.equal((await a.read(pass)).items.length,2);
+});
+test('Queued commit is rejected if vault locks before acquisition', async () => {
+  const storage = new Map(), locks = queuedLocks(), v = vault(storage,locks);
+  const key = 'finmonitoring.encrypted.archive.v1';
+  let release;
+  const gate = new Promise(resolve=>{release=resolve;});
+  const held = locks.request(key,{mode:'exclusive'},()=>gate);
+  const pending = v.commitArchive('synthetic',null);
+  v.hide();
+  release();
+  await held;
+  await assert.rejects(pending,/Історію закрито/);
+  assert.equal(storage.has(key),false);
 });
