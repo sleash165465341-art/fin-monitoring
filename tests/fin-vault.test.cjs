@@ -101,3 +101,17 @@ test('Vault fails closed when Web Locks API is unavailable', async () => {
   await assert.rejects(v.commitArchive('synthetic',null), /Безпечний запис архіву недоступний/);
   assert.equal(storage.size,0);
 });
+
+test('Vault preserves prior ciphertext on storage quota failure and permits retry', async () => {
+  const storage = new Map(), locks = queuedLocks(), v = vault(storage, locks);
+  await v.write(pass,[item],null);
+  const before = await v.read(pass);
+  const originalSet = storage.set.bind(storage);
+  storage.set = () => { throw new Error('Synthetic quota failure'); };
+  const other = {...item,id:'test-2'};
+  await assert.rejects(v.write(pass,[item,other],before.raw), /Synthetic quota failure/);
+  assert.equal((await v.read(pass)).raw,before.raw);
+  storage.set = originalSet;
+  await v.write(pass,[item,other],before.raw);
+  assert.equal(JSON.stringify((await v.read(pass)).items),JSON.stringify([item,other]));
+});
