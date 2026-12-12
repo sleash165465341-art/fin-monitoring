@@ -115,3 +115,12 @@ test('Vault preserves prior ciphertext on storage quota failure and permits retr
   await v.write(pass,[item,other],before.raw);
   assert.equal(JSON.stringify((await v.read(pass)).items),JSON.stringify([item,other]));
 });
+
+test('Vault rejects malformed, unsupported and oversized backup envelopes without storage changes', async () => {
+  const storage = new Map(), v = vault(storage);
+  const inputs = [null, '{', '{}', '{"v":2,"salt":"","iv":"","data":""}', 'x'.repeat(6000001)];
+  for (const raw of inputs) {
+    await assert.rejects(v.decodeArchive(raw, pass), /Не вдалося відкрити архів/);
+    assert.equal(storage.size, 0);
+  }
+});
