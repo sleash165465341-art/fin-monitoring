@@ -27,3 +27,5 @@ jobs:
         run: node tests/check-navigation.cjs
       - name: Регресії AML
         run: node tests/check-aml.cjs
+      - name: Регресії захищеного архіву
+        run: node tests/check-vault.cjs
