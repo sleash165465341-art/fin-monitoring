@@ -1,0 +1,12 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+// Статична перевірка локальних посилань у HTML (без динамічного DOM).
+const check = (html)=>{const clean=html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,"");const ids=new Set(),links=[];for(const m of clean.matchAll(/<([a-z][\w:-]*)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)){const attrs=new Map();for(const a of m[2].matchAll(/([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g))attrs.set(a[1].toLowerCase(),a[2]??a[3]??a[4]??"");if(attrs.has("id"))ids.add(attrs.get("id"));if(m[1].toLowerCase()==="a"&&attrs.get("href")?.startsWith("#")&&attrs.get("href").length>1)links.push(attrs.get("href").slice(1));}return {checked:links.length,missing:links.filter(x=>{try{return !ids.has(decodeURIComponent(x))}catch{return true}})}};
+const cases = [["<a href='#x'>x</a><div id='x'></div>",1,0],["<a href='#missing'>x</a>",1,1],["<script>let x='<a href=\"#fake\">';</script><a href='#'>x</a>",0,0],["<a href='#%D0%B0'>x</a><div id='а'></div>",1,0]];
+for (const [html, checked, missing] of cases) { const result = check(html); assert.equal(result.checked, checked); assert.equal(result.missing.length, missing); }
+const result = check(fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8'));
+console.log('Перевірено локальних посилань: ' + result.checked);
+for (const id of result.missing) console.error('Відсутня ціль: #' + id);
+if (result.missing.length || !result.checked) process.exitCode = 1;
