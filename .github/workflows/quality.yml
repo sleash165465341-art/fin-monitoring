@@ -25,3 +25,5 @@ jobs:
         run: node tests/check-inline-scripts.cjs
       - name: Навігація
         run: node tests/check-navigation.cjs
+      - name: Регресії AML
+        run: node tests/check-aml.cjs
