@@ -1,0 +1,27 @@
+name: Контроль якості
+on:
+  push:
+    paths:
+      - 'public/**'
+      - 'tests/**'
+      - '.github/workflows/quality.yml'
+  pull_request:
+    paths:
+      - 'public/**'
+      - 'tests/**'
+      - '.github/workflows/quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: JavaScript
+        run: node tests/check-inline-scripts.cjs
+      - name: Навігація
+        run: node tests/check-navigation.cjs
