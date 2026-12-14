@@ -29,3 +29,5 @@ jobs:
         run: node tests/check-aml.cjs
       - name: Регресії захищеного архіву
         run: node tests/check-vault.cjs
+      - name: Регресії імпорту XLSX
+        run: node tests/check-xlsx.cjs
