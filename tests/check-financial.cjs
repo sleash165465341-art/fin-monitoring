@@ -1,0 +1,45 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+const scripts = [...html.matchAll(/<script id="fm99-script">([\s\S]*?)<\/script>/g)];
+assert.equal(scripts.length, 1);
+const script = scripts[0][1];
+const bounds = [['metrics',';const by='],['validateFinancial','validateFinancialArchive='],['delta','function drawChart'],['csvCell','function csvRows'],['csvRows',"document.getElementById('fm911-export').onclick"]];
+const source = bounds.map(([name,end]) => {
+  const start = script.indexOf('function '+name+'(');
+  const stop = script.indexOf(end,start);
+  assert.ok(start >= 0 && stop > start, 'Missing function: '+name);
+  return script.slice(start,stop);
+}).join('\n');
+const f = vm.runInNewContext('const keys=["assets","current","liabilities","short","revenue","profit"];\n'+source+'\n({metrics,validateFinancial,delta,csvCell,csvRows})', {}, {timeout:1000});
+let count=0;
+function eq(actual,expected){assert.deepEqual(JSON.parse(JSON.stringify(actual)),expected);count++;}
+function rejects(fn){assert.throws(fn);count++;}
+const v={assets:1000,current:400,liabilities:600,short:200,revenue:500,profit:-50};
+eq(f.metrics(v),[2,.6,-.1,200]);
+eq(f.metrics({...v,short:0}),[null,.6,-.1,400]);
+eq(f.metrics({...v,assets:null,revenue:0}),[2,null,null,200]);
+eq(f.metrics({...v,short:Number.MIN_VALUE}),[null,.6,-.1,400]);
+eq(f.metrics({...v,profit:0}),[2,.6,0,200]);
+eq(f.delta(120,100),20);
+eq(f.delta(80,100),-20);
+eq(f.delta(1,0),null);
+eq(f.delta(null,100),null);
+eq(f.delta(1e15,Number.MIN_VALUE),null);
+const row={year:2025,source:'Тест',v};
+const d={caseId:'TEST',type:'TEST',financial:[row]};
+eq(f.validateFinancial(d)[0].vals,[2,.6,-.1,200]);
+eq(f.validateFinancial({}),[]);
+rejects(()=>f.validateFinancial({...d,financial:[row,row]}));
+for(const patch of [{current:1001},{short:601},{assets:-1},{profit:Infinity},{revenue:1e16},{assets:'1000'}]) rejects(()=>f.validateFinancial({...d,financial:[{...row,v:{...v,...patch}}]}));
+for(const x of ['=1+1',' +1','@SUM(1)','-1','\ttext','\uFEFF=1']) eq(f.csvCell(x),'"'+"'"+x+'"');
+eq(f.csvCell(-50),'"-50"');
+eq(f.csvCell('a"b'),'"a""b"');
+eq(f.csvCell(null),'""');
+const rows=f.csvRows([{...row,vals:f.metrics(v)},{...row,year:2027,vals:f.metrics(v)}]).split('\r\n');
+eq(rows.length,3);
+eq(rows[2].endsWith(';""'),true);
+console.log('Financial regression checks passed: '+count);
