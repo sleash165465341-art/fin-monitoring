@@ -33,3 +33,5 @@ jobs:
         run: node tests/check-xlsx.cjs
       - name: Регресії фінансової аналітики
         run: node tests/check-financial.cjs
+      - name: Регресії ESG
+        run: node tests/check-esg.cjs
