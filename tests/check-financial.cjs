@@ -42,4 +42,29 @@ eq(f.csvCell(null),'""');
 const rows=f.csvRows([{...row,vals:f.metrics(v)},{...row,year:2027,vals:f.metrics(v)}]).split('\r\n');
 eq(rows.length,3);
 eq(rows[2].endsWith(';""'),true);
+
+ // Exercise the actual chart renderer with a minimal DOM, without browser dependencies.
+function element(){return {children:[],style:{},textContent:'',append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]}}}
+const host=element();
+const chartStart=script.indexOf('function drawChart(');
+const chartEnd=script.indexOf('function render(',chartStart);
+assert.ok(chartStart>=0 && chartEnd>chartStart);
+const draw=vm.runInNewContext(script.slice(chartStart,chartEnd)+'\ndrawChart',{document:{getElementById:()=>host,createElement:element}},{timeout:1000});
+const sample=(year,profit)=>({year,v:{revenue:profit===null?null:Math.abs(profit),assets:1,profit}});
+draw([sample(2022,.2),sample(2023,-.1),sample(2024,0),sample(2025,null)]);
+const lines=host.children[3].children.slice(1);
+const bar=line=>line.children[1].children[1].style;
+eq(bar(lines[0]).width,'50%');
+eq(bar(lines[1]).width,'25%');
+eq(bar(lines[1]).left,'25%');
+eq(bar(lines[2]).width,'0%');
+eq(lines[3].children.length,1);
+eq(lines[3].children[0].textContent,'2025: Немає даних');
+draw([sample(2025,0)]);
+eq(bar(host.children[3].children[1]).width,'0%');
+draw([sample(2024,1e15),sample(2025,-1e15)]);
+eq(bar(host.children[3].children[2]).left,'0%');
+draw([]);
+eq(host.children.length,0);
+
 console.log('Financial regression checks passed: '+count);
