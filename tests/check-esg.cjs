@@ -105,6 +105,29 @@ async function checkEncryptedESG(){
  await assert.rejects(ctx.decodeArchive(JSON.stringify(damaged),pass),/Архів не змінено/);
  await assert.rejects(ctx.decodeArchive(raw.slice(0,-1),pass),/Архів не змінено/);
  assert.equal(raw,original);assert.equal(writes,1);
- console.log('ESG WebCrypto: round trip, wrong password, tampered ciphertext and truncated JSON passed');
+ const envelope=JSON.parse(original);
+ assert.equal(envelope.v,1);
+ assert.equal(Buffer.from(envelope.salt,'base64').length,16);
+ assert.equal(Buffer.from(envelope.iv,'base64').length,12);
+ for(const bad of [{...envelope,v:2},{...envelope,salt:'AA=='},{...envelope,iv:'AA=='},{...envelope,data:'AA=='}]){
+  await assert.rejects(ctx.decodeArchive(JSON.stringify(bad),pass),/Архів не змінено/);
+ }
+ assert.equal(raw,original);assert.equal(writes,1);
+ await ctx.write(pass,items,original);
+ const second=JSON.parse(raw);
+ assert.notEqual(second.salt,envelope.salt);
+ assert.notEqual(second.iv,envelope.iv);
+ assert.notEqual(second.data,envelope.data);
+ assert.deepEqual(JSON.parse(JSON.stringify(await ctx.decodeArchive(raw,pass))),items);
+ const validRaw=raw;
+ // Authenticated but structurally invalid archives must also be rejected.
+ for(const invalid of [[items[0],items[0]],[{...items[0],saved:'invalid'}],Array.from({length:21},(_,i)=>({...items[0],id:'test-'+i}))]){
+  await ctx.write(pass,invalid,raw);
+  const invalidRaw=raw, before=writes;
+  await assert.rejects(ctx.decodeArchive(invalidRaw,pass),/Архів не змінено/);
+  assert.equal(raw,invalidRaw);assert.equal(writes,before);
+ }
+ assert.deepEqual(JSON.parse(JSON.stringify(await ctx.decodeArchive(validRaw,pass))),items);
+ console.log('ESG WebCrypto: round trip, wrong password, tampering, envelope validation, fresh salt/IV and invalid authenticated archives passed');
 }
 checkEncryptedESG().catch(error=>{console.error(error);process.exitCode=1;});
