@@ -8,13 +8,13 @@ assert.ok(match, 'ESG script missing');
 const fields = Array.from({length:6},()=>({value:'0'}));
 const notes = fields.map(()=>({value:''}));
 const sources = fields.map(()=>({value:''}));
-const out = {textContent:''}, events = {}, button = {}, documentEvents = {};
+const out = {textContent:''}, events = {}, button = {}, documentEvents = {}, contextEvents = {};
 const root = {
  querySelectorAll(q){if(q==='select')return fields;if(q.includes('note-'))return notes;if(q.includes('source-'))return sources;if(q==='textarea')return [...notes,...sources];throw Error(q);},
  querySelector(q){if(q==='output')return out;if(q==='button')return {addEventListener:(e,f)=>button[e]=f};throw Error(q);},
  addEventListener(e,f){events[e]=f;}
 };
-vm.runInNewContext(match[1],{document:{addEventListener(e,f){documentEvents[e]=f;},getElementById(id){assert.equal(id,'fm-esg');return root;}}},{timeout:1000});
+vm.runInNewContext(match[1],{document:{addEventListener(e,f){documentEvents[e]=f;},getElementById(id){if(id==='caseid'||id==='kind')return {addEventListener(e,f){contextEvents[id+':'+e]=f;}};assert.equal(id,'fm-esg');return root;}}},{timeout:1000});
 assert.match(out.textContent,/Ризик не визначено/);
 const names=['не визначено','низький','середній','високий'];
 let count=0;
@@ -37,4 +37,5 @@ for(let n=0;n<4096;n++){
 fields[0].value='4';assert.throws(()=>events.change(),/Invalid input/);
 button.click();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...sources].every(f=>f.value===''));assert.match(out.textContent,/Ризик не визначено/);
 fields.forEach(f=>f.value='3');notes.forEach(f=>f.value='test');sources.forEach(f=>f.value='test');events.input();assert.match(out.textContent,/Підсумковий ризик: високий/);documentEvents['fm-case-replaced']();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...sources].every(f=>f.value===''));assert.match(out.textContent,/Ризик не визначено/);assert.doesNotMatch(out.textContent,/Підсумковий ризик/);
+for(const key of ['caseid:input','caseid:change','kind:input','kind:change']){fields.forEach(f=>f.value='3');[...notes,...sources].forEach(f=>f.value='test');events.input();assert.match(out.textContent,/Підсумковий ризик: високий/);contextEvents[key]();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...sources].every(f=>f.value===''));assert.doesNotMatch(out.textContent,/Підсумковий ризик/);}
 console.log('ESG: '+count+' combinations; invalid score and reset passed');
