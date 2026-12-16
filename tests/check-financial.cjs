@@ -80,4 +80,17 @@ eq(bar(host.children[3].children[2]).left,'0%');
 draw([]);
 eq(host.children.length,0);
 
+// Archive import must recompute derived values, never trust stored coefficients.
+const imported=f.validateFinancial({...d,financial:[{...row,source:'  Тест  ',vals:[999,999,999,999],caseId:'OTHER',kind:'OTHER'}]})[0];
+eq(imported.vals,[2,.6,-.1,200]);
+eq(imported.source,'Тест');
+eq(imported.caseId,'TEST');
+eq(imported.kind,'TEST');
+rejects(()=>f.validateFinancial({...d,financial:null}));
+rejects(()=>f.validateFinancial({...d,financial:Array.from({length:11},(_,i)=>({...row,year:2000+i}))}));
+for(const year of [1899,2101,2025.5,'2025']) rejects(()=>f.validateFinancial({...d,financial:[{...row,year}]}));
+for(const source of ['', '   ', 'x'.repeat(201)]) rejects(()=>f.validateFinancial({...d,financial:[{...row,source}]}));
+rejects(()=>f.validateFinancial({...d,caseId:' ',financial:[row]}));
+rejects(()=>f.validateFinancial({...d,financial:[{...row,v:{}}]}));
+
 console.log('Financial regression checks passed: '+count);
