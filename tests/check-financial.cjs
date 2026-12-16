@@ -93,4 +93,15 @@ for(const source of ['', '   ', 'x'.repeat(201)]) rejects(()=>f.validateFinancia
 rejects(()=>f.validateFinancial({...d,caseId:' ',financial:[row]}));
 rejects(()=>f.validateFinancial({...d,financial:[{...row,v:{}}]}));
 
+// CSV export: preserve numeric losses, quote separators and neutralize source formulas.
+const csvYear=(year,source,revenue,profit)=>{const values={...v,revenue,profit};return {year,source,v:values,vals:f.metrics(values)}};
+const csvExport=f.csvRows([csvYear(2024,'=1+1',100,-20),csvYear(2025,'Звіт; "річний"',120,0),csvYear(2027,'Тест',0,null)]).split('\r\n');
+eq(csvExport.length,4);
+eq(csvExport[1],'"2024";"\'=1+1";"1000";"400";"600";"200";"100";"-20";"2";"60";"-20";"200";""');
+eq(csvExport[2],'"2025";"Звіт; ""річний""";"1000";"400";"600";"200";"120";"0";"2";"60";"0";"200";"20"');
+eq(csvExport[3],'"2027";"Тест";"1000";"400";"600";"200";"0";"";"2";"60";"";"200";""');
+eq(f.csvCell('Звіт; "річний"'),'"Звіт; ""річний"""');
+eq(f.csvCell('=1+1'),'"\'=1+1"');
+eq(f.csvRows([csvYear(2024,'Тест',0,0),csvYear(2025,'Тест',100,0)]).split('\r\n')[2].endsWith(';""'),true);
+
 console.log('Financial regression checks passed: '+count);
