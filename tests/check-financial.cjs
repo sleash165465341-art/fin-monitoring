@@ -104,4 +104,32 @@ eq(f.csvCell('Звіт; "річний"'),'"Звіт; ""річний"""');
 eq(f.csvCell('=1+1'),'"\'=1+1"');
 eq(f.csvRows([csvYear(2024,'Тест',0,0),csvYear(2025,'Тест',100,0)]).split('\r\n')[2].endsWith(';""'),true);
 
+
+ // Dossier isolation: exercise the production selector against mixed history.
+const isolationStart=script.indexOf('function currentFinancialRows(');
+const isolationEnd=script.indexOf('function render(',isolationStart);
+assert.ok(isolationStart>=0 && isolationEnd>isolationStart);
+const mixed=[
+ {caseId:'A',kind:'ЮО',year:2025},
+ {caseId:'B',kind:'ЮО',year:2024},
+ {caseId:'A',kind:'ФО',year:2023},
+ {caseId:'A',kind:'ЮО',year:2022}
+];
+const history=new Map(mixed.map((x,i)=>[i,x]));
+const fields={caseid:{value:' A '},kind:{value:'ЮО'}};
+const selectRows=vm.runInNewContext(script.slice(isolationStart,isolationEnd)+'\ncurrentFinancialRows',{history,document:{getElementById:id=>fields[id]}},{timeout:1000});
+const selectedYears=()=>selectRows().map(x=>x.year);
+eq(selectedYears(),[2022,2025]);
+fields.caseid.value='B';
+eq(selectedYears(),[2024]);
+fields.caseid.value='A';fields.kind.value='ФО';
+eq(selectedYears(),[2023]);
+fields.caseid.value=' ';
+eq(selectedYears(),[]);
+fields.caseid.value='A';fields.kind.value='OTHER';
+eq(selectedYears(),[]);
+fields.kind.value='ЮО';
+eq(selectedYears(),[2022,2025]);
+eq([...history.values()],mixed);
+
 console.log('Financial regression checks passed: '+count);
