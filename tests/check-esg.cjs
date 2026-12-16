@@ -77,3 +77,34 @@ assert.ok(fields.every(f=>f.value==='0'));
 assert.ok([...notes,...sources].every(f=>f.value===''));
 assert.match(out.textContent,/Ризик не визначено/);
 console.log('ESG archive: round trip, legacy, plaintext rejection and five malformed payloads passed');
+
+ // Exercise real WebCrypto encryption and authentication, with storage and non-ESG validation stubbed.
+async function checkEncryptedESG(){
+ const lines=html.split('\n');
+ const cryptoCode=['const b64=','const un64=','async function derive(','async function write(','async function decodeArchive('].map(prefix=>{
+  const line=lines.find(l=>l.startsWith(prefix));assert.ok(line,'Missing '+prefix);return line;
+ }).join('\n');
+ let raw=null, writes=0;
+ const ctx=vm.createContext({
+  crypto:require('node:crypto').webcrypto,Uint8Array,TextEncoder,TextDecoder,
+  enc:new TextEncoder(),dec:new TextDecoder(),btoa,atob,
+  validateCase:d=>archive.validateESGArchive(d),
+  commitArchive(next,expected){assert.equal(raw,expected);raw=next;writes++;}
+ });
+ vm.runInContext(cryptoCode,ctx,{timeout:1000});
+ const pass='synthetic-test-password-only';
+ const items=[{id:'test-esg',saved:'2026-01-01T00:00:00Z',data:{esg:snapshot}}];
+ await ctx.write(pass,items,null);
+ const original=raw;
+ assert.equal(writes,1);
+ assert.ok(!raw.includes('note 0'));
+ assert.deepEqual(JSON.parse(JSON.stringify(await ctx.decodeArchive(raw,pass))),items);
+ await assert.rejects(ctx.decodeArchive(raw,'incorrect-test-password'),/Архів не змінено/);
+ const damaged=JSON.parse(raw);
+ const bytes=Buffer.from(damaged.data,'base64');bytes[0]^=1;damaged.data=bytes.toString('base64');
+ await assert.rejects(ctx.decodeArchive(JSON.stringify(damaged),pass),/Архів не змінено/);
+ await assert.rejects(ctx.decodeArchive(raw.slice(0,-1),pass),/Архів не змінено/);
+ assert.equal(raw,original);assert.equal(writes,1);
+ console.log('ESG WebCrypto: round trip, wrong password, tampered ciphertext and truncated JSON passed');
+}
+checkEncryptedESG().catch(error=>{console.error(error);process.exitCode=1;});
