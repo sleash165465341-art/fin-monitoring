@@ -39,3 +39,41 @@ button.click();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...
 fields.forEach(f=>f.value='3');notes.forEach(f=>f.value='test');sources.forEach(f=>f.value='test');events.input();assert.match(out.textContent,/Підсумковий ризик: високий/);documentEvents['fm-case-replaced']();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...sources].every(f=>f.value===''));assert.match(out.textContent,/Ризик не визначено/);assert.doesNotMatch(out.textContent,/Підсумковий ризик/);
 for(const key of ['caseid:input','caseid:change','kind:input','kind:change']){fields.forEach(f=>f.value='3');[...notes,...sources].forEach(f=>f.value='test');events.input();assert.match(out.textContent,/Підсумковий ризик: високий/);contextEvents[key]();assert.ok(fields.every(f=>f.value==='0'));assert.ok([...notes,...sources].every(f=>f.value===''));assert.doesNotMatch(out.textContent,/Підсумковий ризик/);}
 console.log('ESG: '+count+' combinations; invalid score and reset passed');
+
+ // Exercise the actual archive functions, not a duplicate implementation.
+const archiveCode = ['checkedText','validateESGArchive','esgArchiveData','restoreESGArchive','importData'].map(name=>{
+ const line=html.split('\n').find(l=>l.startsWith('function '+name+'('));
+ assert.ok(line,'Missing '+name);return line;
+}).join('\n');
+const controls = {};
+for(let i=0;i<6;i++){
+ controls['fm-esg-'+i]=fields[i];controls['fm-esg-note-'+i]=notes[i];controls['fm-esg-source-'+i]=sources[i];
+}
+controls['fm-esg']={dispatchEvent(){events.change();}};
+let replacements=0;
+const archive=vm.createContext({
+ $:id=>controls[id],Event:class{constructor(type){this.type=type;}},
+ document:{dispatchEvent(){replacements++;documentEvents['fm-case-replaced']();}},
+ validateCase:()=>({}),validateFinancialArchive:()=>null,validateProfileArchive:()=>null,
+ restoreFinancialArchive(){},restoreProfileArchive(){},metrics(){},quality(){},report(){}
+});
+vm.runInContext(archiveCode,archive,{timeout:1000});
+fields.forEach((f,i)=>f.value=String(i%3+1));
+notes.forEach((f,i)=>f.value='note '+i);sources.forEach((f,i)=>f.value='source '+i);
+const snapshot=JSON.parse(JSON.stringify(archive.esgArchiveData()));
+assert.equal(snapshot.rows.length,6);
+assert.throws(()=>archive.importData({esg:snapshot}),/зашифрованого/);
+assert.equal(replacements,0);
+for(const bad of [{...snapshot,version:2},{...snapshot,rows:[]},{...snapshot,rows:snapshot.rows.map(r=>({...r,score:4}))},{...snapshot,rows:snapshot.rows.map(r=>({...r,note:null}))},{...snapshot,rows:snapshot.rows.map(r=>({...r,source:'x'.repeat(30001)}))}]){
+ assert.throws(()=>archive.importData({esg:bad},true));
+ assert.equal(replacements,0);
+}
+assert.deepEqual(JSON.parse(JSON.stringify(archive.esgArchiveData())),snapshot);
+button.click();archive.importData({esg:snapshot},true);
+assert.deepEqual(JSON.parse(JSON.stringify(archive.esgArchiveData())),snapshot);
+assert.match(out.textContent,/Підсумковий ризик: високий/);
+archive.importData({},true);
+assert.ok(fields.every(f=>f.value==='0'));
+assert.ok([...notes,...sources].every(f=>f.value===''));
+assert.match(out.textContent,/Ризик не визначено/);
+console.log('ESG archive: round trip, legacy, plaintext rejection and five malformed payloads passed');
