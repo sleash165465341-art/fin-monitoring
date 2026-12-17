@@ -56,11 +56,34 @@ const {write,read,decodeArchive,commitArchive,lock}=ctx.api;
   assert.equal(stored,second);assert.equal(writes,2);
   assert.notEqual(JSON.parse(first).iv,JSON.parse(second).iv);
   assert.notEqual(JSON.parse(first).salt,JSON.parse(second).salt);
+  // Simulate queued exclusive locks shared by competing archive operations.
+  const immediateLocks=ctx.navigator.locks;
+  let tail=Promise.resolve();
+  ctx.navigator.locks={request(k,o,fn){
+    assert.equal(k,key);assert.equal(o.mode,'exclusive');
+    const next=tail.then(()=>fn());
+    tail=next.catch(()=>{});
+    return next;
+  }};
+  const outcomes=await Promise.allSettled([
+    commitArchive(first,second),commitArchive(second,second)
+  ]);
+  assert.equal(outcomes[0].status,'fulfilled');
+  assert.equal(outcomes[1].status,'rejected');
+  assert.match(outcomes[1].reason.message,/іншій вкладці/);
+  assert.equal(stored,first);assert.equal(writes,3);
+  // A rejected queued operation must not prevent a fresh write.
+  await commitArchive(second,first);
+  assert.equal(stored,second);assert.equal(writes,4);
+  ctx.navigator.locks=immediateLocks;
   const locks=ctx.navigator.locks;delete ctx.navigator.locks;
   await assert.rejects(commitArchive('replacement',second));
   ctx.navigator.locks=locks;
-  lock();
-  await assert.rejects(commitArchive('replacement',second));
-  assert.equal(stored,second);assert.equal(writes,2);
+  let release;
+  ctx.navigator.locks={request:(k,o,fn)=>new Promise((resolve,reject)=>{release=()=>Promise.resolve().then(fn).then(resolve,reject);})};
+  const pending=commitArchive(first,second);
+  lock();release();
+  await assert.rejects(pending);
+  assert.equal(stored,second);assert.equal(writes,4);
   console.log('Vault regression checks passed (Web Crypto; mocked storage, locks and case validation).');
 })().catch(e=>{console.error(e);process.exitCode=1;});
