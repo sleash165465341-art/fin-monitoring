@@ -38,6 +38,22 @@ const {write,read,decodeArchive,commitArchive,lock}=ctx.api;
   assert.equal(stored,first);assert.equal(writes,1);
   await write(pass,items,first);
   const second=stored;
+  // Exercise the production decoder with authenticated but invalid archive contents.
+  async function encryptedFixture(saved) {
+    const salt=webcrypto.getRandomValues(new Uint8Array(16));
+    const iv=webcrypto.getRandomValues(new Uint8Array(12));
+    const material=await webcrypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+    const k=await webcrypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt']);
+    const data=await webcrypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify([{...items[0],saved}])));
+    return JSON.stringify({v:1,salt:Buffer.from(salt).toString('base64'),iv:Buffer.from(iv).toString('base64'),data:Buffer.from(data).toString('base64')});
+  }
+  for(const saved of ['2026-01-01T00:00:00.123Z','2024-02-29T00:00:00Z']) {
+    assert.equal((await decodeArchive(await encryptedFixture(saved),pass))[0].saved,saved);
+  }
+  for(const saved of ['2026-02-30T00:00:00Z','2026-01-01','2026-01-01T24:00:00Z','2026-01-01T00:00:00+00:00']) {
+    await assert.rejects(decodeArchive(await encryptedFixture(saved),pass), 'Invalid timestamp: '+saved);
+  }
+  assert.equal(stored,second);assert.equal(writes,2);
   assert.notEqual(JSON.parse(first).iv,JSON.parse(second).iv);
   assert.notEqual(JSON.parse(first).salt,JSON.parse(second).salt);
   const locks=ctx.navigator.locks;delete ctx.navigator.locks;
