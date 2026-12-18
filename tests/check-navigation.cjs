@@ -10,3 +10,17 @@ const result = check(fs.readFileSync(path.join(__dirname, '../public/index.html'
 console.log('Перевірено локальних посилань: ' + result.checked);
 for (const id of result.missing) console.error('Відсутня ціль: #' + id);
 if (result.missing.length || !result.checked) process.exitCode = 1;
+
+ // Регресійна перевірка цілей кнопок головного меню.
+const page = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+const nav = page.match(/<nav\b[^>]*\bid="fm-topbar"[^>]*>([\s\S]*?)<\/nav>/i);
+assert.ok(nav, 'Відсутнє головне меню');
+const targets = [...nav[1].matchAll(/\bdata-fm-nav="([^"]+)"/g)].map(m => m[1]);
+assert.ok(targets.length >= 7, 'Неповне головне меню');
+assert.equal(new Set(targets).size, targets.length, 'Повторні кнопки меню');
+const targetCheck = check(page + targets.map(id => '<a href="#' + id + '"></a>').join(''));
+assert.equal(targetCheck.missing.length, 0, 'Відсутні цілі: ' + targetCheck.missing.join(', '));
+const mobile = page.match(/<script id="fm-mobile-navigation-script">([\s\S]*?)<\/script>/);
+assert.ok(mobile, 'Відсутній скрипт мобільного меню');
+new (require('node:vm').Script)(mobile[1]);
+console.log('Перевірено кнопок меню: ' + targets.length + '; синтаксис мобільного меню коректний');
