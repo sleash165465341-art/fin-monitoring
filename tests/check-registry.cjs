@@ -1,0 +1,55 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+const sources = html.match(/const sources=(\[[^\n]+\]);\s*const states=/);
+const block = html.match(/const list=by\('fm59-link-list'\)[\s\S]*?category\.addEventListener\('change',filter\);filter\(\);/);
+assert.ok(sources && block, 'Registry code must be present');
+function element() {
+  return {children: [], dataset: {}, value: '', hidden: false, textContent: '',
+    append(...nodes) { this.children.push(...nodes); this.textContent += nodes.map(n => n.textContent).join(' '); },
+    addEventListener(type, fn) { this[type] = fn; }};
+}
+const nodes = Object.fromEntries(['fm59-link-list','fm59-link-query','fm59-link-category','fm59-link-status'].map(id => [id, element()]));
+const ctx = {by: id => nodes[id], document: {createElement: element}};
+vm.runInNewContext('const sources='+sources[1]+';\n'+block[0], ctx);
+const list = nodes['fm59-link-list'], q = nodes['fm59-link-query'], cat = nodes['fm59-link-category'];
+const status = nodes['fm59-link-status'];
+const visible = () => list.children.filter(a => !a.hidden);
+function search(query, category = '') {
+  q.value = query; cat.value = category; q.input(); cat.change();
+  const result = visible();
+  assert.equal(status.textContent, 'Знайдено: '+result.length+' із '+list.children.length);
+  return result;
+}
+assert.ok(list.children.length >= 15);
+const categories = ['kyc','sanctions','pep','geo','finance','aml','esg'];
+const seen = new Set();
+for (const a of list.children) {
+  assert.ok(categories.includes(a.dataset.category));
+  assert.equal(new URL(a.href).protocol, 'https:');
+  assert.equal(a.target, '_blank');
+  assert.ok(a.rel.split(/\s+/).includes('noopener'));
+  assert.ok(a.rel.split(/\s+/).includes('noreferrer'));
+  const key = a.dataset.category+'|'+a.children[0].textContent+'|'+a.href;
+  assert.ok(!seen.has(key), 'Duplicate registry entry'); seen.add(key);
+}
+assert.equal(search('').length, list.children.length);
+for (const c of categories) {
+  const result = search('', c);
+  assert.ok(result.length && result.every(a => a.dataset.category === c));
+}
+assert.ok(search('ПЕП').length);
+assert.deepEqual(search('ПЕП'), search('PEP'));
+assert.deepEqual(search("пов'язані"), search('пов’язані'));
+assert.ok(search('FATF','geo').length);
+assert.equal(search('FATF','esg').length, 0);
+assert.ok(search('ESG','esg').length);
+assert.ok(search('AML','aml').length || search('НБУ','aml').length);
+assert.equal(search('zz_no_registry_match_zz').length, 0);
+const before = search('ПЕП').map(a => a.href).sort();
+list.children.reverse();
+assert.deepEqual(search('ПЕП').map(a => a.href).sort(), before);
+console.log('Registry regression checks passed');
