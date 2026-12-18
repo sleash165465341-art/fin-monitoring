@@ -35,3 +35,6 @@ jobs:
         run: node tests/check-financial.cjs
       - name: Регресії ESG
         run: node tests/check-esg.cjs
+
+      - name: Регресії каталогу джерел
+        run: node tests/check-registry.cjs
