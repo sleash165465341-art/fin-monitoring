@@ -49,6 +49,9 @@ eq(f.validateFinancial({}),[]);
 rejects(()=>f.validateFinancial({...d,financial:[row,row]}));
 for(const patch of [{current:1001},{short:601},{assets:-1},{profit:Infinity},{revenue:1e16},{assets:'1000'}]) rejects(()=>f.validateFinancial({...d,financial:[{...row,v:{...v,...patch}}]}));
 for(const x of ['=1+1',' +1','@SUM(1)','-1','\ttext','\uFEFF=1']) eq(f.csvCell(x),'"'+"'"+x+'"');
+
+// Full-width formula prefixes and control characters (OWASP CSV injection).
+for(const x of ["＝1+1","＋1","－1","＠SUM(1)"," ＝1","﻿＠SUM(1)","\ntext","\rtext"]) eq(f.csvCell(x),'"'+"'"+x+'"');
 eq(f.csvCell(-50),'"-50"');
 eq(f.csvCell('a"b'),'"a""b"');
 eq(f.csvCell(null),'""');
