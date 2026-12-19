@@ -24,3 +24,42 @@ const mobile = page.match(/<script id="fm-mobile-navigation-script">([\s\S]*?)<\
 assert.ok(mobile, 'Відсутній скрипт мобільного меню');
 new (require('node:vm').Script)(mobile[1]);
 console.log('Перевірено кнопок меню: ' + targets.length + '; синтаксис мобільного меню коректний');
+
+ // Поведінкова перевірка справжнього скрипту з мінімальним DOM-стендом.
+{
+ const vm = require('node:vm');
+ let focused, observer, scrolled = 0;
+ function element() {
+  const handlers = new Map(), attrs = new Map();
+  return { textContent: '', children: [], addEventListener(k, f) { handlers.set(k, f); },
+   emit(k, e = {}) { handlers.get(k)?.(e); },
+   getAttribute(k) { return attrs.get(k); }, setAttribute(k,v) { attrs.set(k,v); },
+   contains(x) { return x === this || this.children.includes(x); },
+   focus() { focused = this; }, getBoundingClientRect() { return {bottom: 400}; },
+   scrollIntoView() { scrolled++; } };
+ }
+ const bar = element(), menu = element(), links = element(), current = element(), doc = element(), compact = element();
+ const item = element(), outside = element();
+ item.textContent = ' Реєстри '; item.closest = () => item;
+ links.children = [item]; links.firstElementChild = item;
+ links.querySelector = () => item;
+ menu.setAttribute('aria-expanded','false'); compact.matches = true;
+ const elements = {'fm-topbar':bar,'fm-menu-toggle':menu,'fm-menu-links':links,'fm-menu-current':current};
+ doc.getElementById = id => elements[id];
+ Object.defineProperty(doc,'activeElement',{get:()=>focused});
+ vm.runInNewContext(mobile[1], {document:doc, matchMedia:()=>compact, innerHeight:600,
+  MutationObserver: class { constructor(fn){observer=fn;} observe(){} }}, {timeout:1000});
+ const expanded = () => menu.getAttribute('aria-expanded');
+ assert.equal(current.textContent,'Реєстри');
+ menu.emit('click'); assert.equal(expanded(),'true'); assert.equal(scrolled,1);
+ menu.emit('click'); assert.equal(expanded(),'false');
+ menu.emit('click'); doc.emit('keydown',{key:'Escape'}); assert.equal(expanded(),'false'); assert.equal(focused,menu);
+ menu.emit('click'); doc.emit('pointerdown',{target:item}); assert.equal(expanded(),'true');
+ doc.emit('pointerdown',{target:outside}); assert.equal(expanded(),'false');
+ menu.emit('click'); links.emit('click',{target:item}); assert.equal(expanded(),'false'); assert.equal(focused,menu);
+ menu.emit('click'); doc.emit('focusin',{target:outside}); assert.equal(expanded(),'false');
+ item.focus(); compact.emit('change'); assert.equal(focused,menu);
+ compact.matches=false; compact.emit('change'); assert.equal(focused,item);
+ item.textContent=' AML '; observer(); assert.equal(current.textContent,'AML');
+ console.log('Поведінкові сценарії мобільного меню пройдено (DOM-стенд)');
+}
