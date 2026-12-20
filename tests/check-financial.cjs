@@ -178,4 +178,33 @@ for(const date of ['2025-02-29','2026-04-31','0000-01-01','2026-1-01','',null]) 
 for(const [date,months,expected] of [["2024-01-31",1,"2024-02-29"],["2025-01-31",1,"2025-02-28"],["2024-02-29",12,"2025-02-28"],["2026-12-31",1,"2027-01-31"],["2026-01-01",0,""],["2026-01-01",121,""],["2026-01-01",1.5,""],["9999-12-31",1,""],["2025-02-29",1,""]]) eq(calendar.calculateReviewDue(date,months),expected);
 for(const [due,today,expected] of [["2026-12-19","2026-12-20","Прострочено"],["2026-12-20","2026-12-20","Строк сьогодні"],["2026-12-21","2026-12-20","Наближається строк"],["2027-01-19","2026-12-20","Наближається строк"],["2027-01-20","2026-12-20","Строк не настав"],["2026-02-30","2026-12-20","Дата не визначена"],["2026-12-20","invalid","Дата не визначена"]]) eq(calendar.reviewDueStatus(due,today),expected);
 
+
+ // AML quick-filter accessibility: exercise production state synchronization.
+const quickStart=html.indexOf('function syncReviewQuickFilters()');
+const quickEnd=html.indexOf('function renderReviewLog()',quickStart);
+assert.ok(quickStart>=0 && quickEnd>quickStart);
+const quickGroups=[["due","fm88-log-filter",[["all",""],["overdue","Прострочено"],["today","Строк сьогодні"],["upcoming","Наближається строк"]]],["quick","fm88-log-decision",[["all",""],["approved","approved"],["provisional","provisional"],["separate","separate"],["unknown","unknown"]]]];
+const quickFields={};
+for(const [prefix,field,items] of quickGroups){
+  quickFields[field]={value:''};
+  for(const [id] of items){
+    const key='fm88-'+prefix+'-'+id;
+    const tags=[...html.matchAll(new RegExp('<button\\b[^>]*id="'+key+'"[^>]*>','g'))];
+    eq(tags.length,1);
+    eq(tags[0][0].includes('aria-pressed="'+String(id==='all')+'"'),true);
+    quickFields[key]={setAttribute(name,value){this[name]=value;}};
+  }
+}
+const syncQuick=vm.runInNewContext(html.slice(quickStart,quickEnd)+'\nsyncReviewQuickFilters',{by:id=>quickFields[id]},{timeout:1000});
+for(const due of [...quickGroups[0][2].map(x=>x[1]),'Дата не визначена']){
+  for(const decision of [...quickGroups[1][2].map(x=>x[1]),'pending']){
+    quickFields['fm88-log-filter'].value=due;
+    quickFields['fm88-log-decision'].value=decision;
+    syncQuick();
+    for(const [prefix,field,items] of quickGroups){
+      for(const [id,value] of items) eq(quickFields['fm88-'+prefix+'-'+id]['aria-pressed'],String(quickFields[field].value===value));
+    }
+  }
+}
+
 console.log('Financial regression checks passed: '+count);
