@@ -165,4 +165,17 @@ for(const value of ['Звіт; "=1+1"','Звичайний текст','']){
 eq(evidenceCsv(null),'""');
 eq(reviewCsv([{id:-1,risk:'Низький'}]).split('\r\n')[1].startsWith('"-1";'),true);
 
+
+ // AML review deadlines: exercise production calendar helpers with fixed dates.
+const calendarSource=['validReviewDate','calculateReviewDue','reviewDueStatus'].map(name=>{
+  const lines=html.split('\n').filter(line=>line.startsWith('function '+name+'('));
+  assert.equal(lines.length,1,'Missing or ambiguous calendar helper: '+name);
+  return lines[0];
+}).join('\n');
+const calendar=vm.runInNewContext(calendarSource+'\n({validReviewDate,calculateReviewDue,reviewDueStatus})',{}, {timeout:1000});
+for(const date of ['2024-02-29','2026-12-31','0001-01-01']) eq(calendar.validReviewDate(date),true);
+for(const date of ['2025-02-29','2026-04-31','0000-01-01','2026-1-01','',null]) eq(calendar.validReviewDate(date),false);
+for(const [date,months,expected] of [["2024-01-31",1,"2024-02-29"],["2025-01-31",1,"2025-02-28"],["2024-02-29",12,"2025-02-28"],["2026-12-31",1,"2027-01-31"],["2026-01-01",0,""],["2026-01-01",121,""],["2026-01-01",1.5,""],["9999-12-31",1,""],["2025-02-29",1,""]]) eq(calendar.calculateReviewDue(date,months),expected);
+for(const [due,today,expected] of [["2026-12-19","2026-12-20","Прострочено"],["2026-12-20","2026-12-20","Строк сьогодні"],["2026-12-21","2026-12-20","Наближається строк"],["2027-01-19","2026-12-20","Наближається строк"],["2027-01-20","2026-12-20","Строк не настав"],["2026-02-30","2026-12-20","Дата не визначена"],["2026-12-20","invalid","Дата не визначена"]]) eq(calendar.reviewDueStatus(due,today),expected);
+
 console.log('Financial regression checks passed: '+count);
