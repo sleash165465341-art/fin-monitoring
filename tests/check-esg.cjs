@@ -14,7 +14,8 @@ const root = {
  querySelector(q){if(q==='output')return out;if(q==='button')return {addEventListener:(e,f)=>button[e]=f};throw Error(q);},
  addEventListener(e,f){events[e]=f;}
 };
-vm.runInNewContext(match[1],{document:{addEventListener(e,f){documentEvents[e]=f;},getElementById(id){if(id==='caseid'||id==='kind')return {addEventListener(e,f){contextEvents[id+':'+e]=f;}};assert.equal(id,'fm-esg');return root;}}},{timeout:1000});
+const esgContext=vm.createContext({document:{addEventListener(e,f){documentEvents[e]=f;},getElementById(id){if(id==='caseid'||id==='kind')return {addEventListener(e,f){contextEvents[id+':'+e]=f;}};assert.equal(id,'fm-esg');return root;}}});
+vm.runInContext(match[1],esgContext,{timeout:1000});
 assert.match(out.textContent,/Ризик не визначено/);
 const names=['не визначено','низький','середній','високий'];
 let count=0;
@@ -111,6 +112,21 @@ assert.ok(fields.every(f=>f.value==='0'));
 assert.ok([...notes,...sources].every(f=>f.value===''));
 assert.match(out.textContent,/Ризик не визначено/);
 console.log('ESG archive: v1 compatibility, v2 round trip, mandatory N/A justification and malformed payload rejection passed');
+const reportSummary=esgContext.FinmonitoringESG.summarize(snapshot.rows);
+assert.equal(reportSummary.complete,true);assert.equal(reportSummary.level,'високий');assert.equal(reportSummary.counts.applicable,5);assert.equal(reportSummary.counts.notApplicable,1);assert.equal(reportSummary.counts.notApplicableDocumented,1);
+assert.equal(reportSummary.rows[0].status,'Не застосовується');assert.equal(reportSummary.rows[0].note,'Цей критерій не застосовується до умовної діяльності.');
+const emptySummary=esgContext.FinmonitoringESG.summarize(Array.from({length:6},()=>({score:0,notApplicable:false,note:'',source:''})));assert.equal(emptySummary.complete,false);assert.equal(emptySummary.level,null);assert.equal(emptySummary.maxLevel,null);assert.ok(emptySummary.rows.every(r=>r.status==='Немає даних'));
+const incompleteRows=snapshot.rows.map(r=>({...r}));incompleteRows[1].source='';assert.equal(esgContext.FinmonitoringESG.summarize(incompleteRows).complete,false);
+const reportStart=html.indexOf('function report(){'),reportEnd=html.indexOf('function valid(){',reportStart);assert.ok(reportStart>=0&&reportEnd>reportStart,'Report function missing');
+const reportFields={caseid:{value:'TEST-ESG'},kind:{value:'Юридична особа'},date:{value:'2026-12-20'},first:{value:'Перевірено'},second:{value:'Продовжити моніторинг'},third:{value:''},next:{value:'Повторна оцінка'},report:{textContent:''}};
+const reportContext=vm.createContext({entries:()=>[],$:id=>reportFields[id],esgArchiveData:()=>snapshot,FinmonitoringESG:esgContext.FinmonitoringESG});const makeReport=vm.runInContext(html.slice(reportStart,reportEnd)+'\nreport',reportContext,{timeout:1000});const reportData=makeReport();
+assert.equal(reportData.esg.version,2);assert.equal(reportData.esg.rows.length,6);assert.match(reportFields.report.textContent,/ESG — експертна оцінка ризиків/);assert.match(reportFields.report.textContent,/Підсумковий рівень ESG: високий/);
+assert.match(reportFields.report.textContent,/G — антикорупційні заходи та внутрішній контроль/);assert.match(reportFields.report.textContent,/Не застосовується/);assert.match(reportFields.report.textContent,/Цей критерій не застосовується до умовної діяльності/);assert.match(reportFields.report.textContent,/Джерело: source 2/);
+assert.deepEqual(JSON.parse(JSON.stringify(archive.validateESGArchive(reportData))),snapshot.rows);
+const csvStart=html.indexOf('function esgCsvRows('),csvEnd=html.indexOf('function report(){',csvStart);assert.ok(csvStart>=0&&csvEnd>csvStart,'ESG CSV row builder missing');
+const buildEsgCsv=vm.runInNewContext(html.slice(csvStart,csvEnd)+'\nesgCsvRows',{}, {timeout:1000});const esgCsv=buildEsgCsv(reportSummary,'TEST-ESG','2026-12-20');
+assert.equal(esgCsv.length,8);assert.deepEqual(esgCsv[1],['Справа','Дата','ESG — критерій','Статус','Обґрунтування / джерело']);assert.equal(esgCsv[2][2],'E — екологічні дозволи та порушення');assert.equal(esgCsv[2][3],'Не застосовується');assert.match(esgCsv[2][4],/Цей критерій не застосовується/);assert.match(esgCsv[2][4],/Джерело: не надано/);
+console.log('ESG report: six criteria, N/A reasons, summary counts, JSON archive compatibility and CSV export rows passed');
 
 async function checkEncryptedESG(){
  const lines=html.split('\n');
