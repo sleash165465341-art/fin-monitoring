@@ -207,4 +207,11 @@ for(const due of [...quickGroups[0][2].map(x=>x[1]),'Дата не визнач�
   }
 }
 
+
+// Financial formula boundaries: zero balance, partial data and maximum accepted amounts.
+eq(f.metrics({"assets":1000,"current":400,"liabilities":600,"short":200,"revenue":500,"profit":-50}),[2,0.6,-0.1,200]);
+eq(f.metrics({"assets":0,"current":0,"liabilities":0,"short":0,"revenue":0,"profit":0}),[null,null,null,0]);
+eq(f.metrics({"assets":100,"current":null,"liabilities":50,"short":10,"revenue":100,"profit":20}),[null,0.5,0.2,null]);
+eq(f.metrics({"assets":100,"current":20,"liabilities":null,"short":null,"revenue":100,"profit":20}),[null,null,0.2,null]);
+eq(f.metrics({"assets":1000000000000000,"current":1000000000000000,"liabilities":1000000000000000,"short":1000000000000000,"revenue":1000000000000000,"profit":-1000000000000000}),[1,1,-1,0]);
 console.log('Financial regression checks passed: '+count);
