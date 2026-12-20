@@ -1,6 +1,20 @@
-JavaScript syntax: 13/13 PASS
-Internal anchor references: 31/31 PASS
-Local assets: 11/11 PASS
-Private document/server files in public/: 0
-Cabinet API calls: 0
-Browser runtime and remote deployment: NOT TESTED
+FINMONITORING — результати статичного аудиту
+Дата аудиту: 20.12.2026
+Гілка: main
+Перевірений базовий коміт: 07c39060a7341e73dae9a3db291678f08de6bf09
+Версія сторінки: 9.32
+Версія ESG: 1.6
+
+JavaScript syntax: 29/29 PASS
+Internal anchor references: 47/47 PASS
+Local assets: 10/10 PASS
+Missing local assets: 0
+Missing internal anchor targets: 0
+Original logo assets: present; logo files not changed by this documentation update
+Private document/server/database/key files in public/: 0
+Automatic API calls in public/index.html: 0 detected (static source scan only)
+GitHub Actions run #78 on the base commit: 8/8 test commands PASS
+Render configuration: present in render.yaml; actual deployment NOT VERIFIED
+Browser runtime, mobile device behavior and external URL availability: NOT TESTED
+
+Обмеження: цей файл фіксує статичний аудит базового коміту. Поточний GitHub Actions після додавання перевірки документації слід дивитися в розділі Actions; цей запис не є підтвердженням нового запуску.
