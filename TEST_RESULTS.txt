@@ -15,7 +15,8 @@ Private document/server/database/key files in public/: 0
 Automatic API calls in public/index.html: 0 detected (static source scan only)
 GitHub Actions run #78 on the base commit: 8/8 test commands PASS
 Documentation consistency: PASS in GitHub Actions run #79 (9/9 test commands successful on commit a3bdc259cd66e9e8bef3ab757a95a144067b8f92)
+GitHub Actions run #80 on commit 9e590d37775f8d883ff5b067ba8eec18b9cd387b: 9/9 test commands PASS
 Render configuration: present in render.yaml; actual deployment NOT VERIFIED
 Browser runtime, mobile device behavior and external URL availability: NOT TESTED
 
-Обмеження: цей файл фіксує статичний аудит базового коміту. Поточний GitHub Actions після додавання перевірки документації слід дивитися в розділі Actions; цей запис не є підтвердженням нового запуску.
+Обмеження: цей файл фіксує статичний аудит базового коміту та окремі підтверджені CI-запуски. Найновіший стан після оновлення цього файлу перевіряйте в GitHub Actions.
