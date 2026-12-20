@@ -135,4 +135,34 @@ fields.kind.value='ЮО';
 eq(selectedYears(),[2022,2025]);
 eq([...history.values()],mixed);
 
+
+ // CSV regression checks for evidence and risk-review exports.
+function extractCsv(name,next){
+  const start=html.indexOf('function '+name+'(');
+  const end=html.indexOf(next,start);
+  assert.ok(start>=0 && end>start,'Missing CSV function: '+name);
+  return html.slice(start,end).trim();
+}
+const evidenceSource=extractCsv('safeCsv',"$('exportCsv').onclick");
+const reviewSource=extractCsv('reviewLogCsv','function exportReviewLog(');
+const evidenceCsv=vm.runInNewContext(evidenceSource+'\nsafeCsv',{}, {timeout:1000});
+const reviewCsv=vm.runInNewContext(reviewSource+'\nreviewLogCsv',{
+  sortReviewLog:entries=>entries,
+  logEntryStatus:()=> 'Строк не настав',
+  reviewLogDecisionLabel:()=> 'Потребує опрацювання'
+},{timeout:1000});
+const csvCases=['=1+1','+1','-1','@SUM(1)','＝1','＋1','－1','＠SUM(1)',' ＝1','\uFEFF＠SUM(1)','\ttext','\rtext','\ntext'];
+for(const value of csvCases){
+  const expected='"'+ "'"+value+'"';
+  eq(evidenceCsv(value),expected);
+  eq(reviewCsv([{id:1,risk:value}]).split('\r\n').slice(1).join('\r\n').startsWith('"1";'+expected+';'),true);
+}
+for(const value of ['Звіт; "=1+1"','Звичайний текст','']){
+  const expected='"'+value.replace(/"/g,'""')+'"';
+  eq(evidenceCsv(value),expected);
+  eq(reviewCsv([{id:1,risk:value}]).split('\r\n')[1].startsWith('"1";'+expected+';'),true);
+}
+eq(evidenceCsv(null),'""');
+eq(reviewCsv([{id:-1,risk:'Низький'}]).split('\r\n')[1].startsWith('"-1";'),true);
+
 console.log('Financial regression checks passed: '+count);
