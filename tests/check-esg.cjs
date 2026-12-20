@@ -125,7 +125,7 @@ assert.match(reportFields.report.textContent,/G — антикорупційні
 assert.deepEqual(JSON.parse(JSON.stringify(archive.validateESGArchive(reportData))),snapshot.rows);
 const csvStart=html.indexOf('function esgCsvRows('),csvEnd=html.indexOf('function report(){',csvStart);assert.ok(csvStart>=0&&csvEnd>csvStart,'ESG CSV row builder missing');
 const buildEsgCsv=vm.runInNewContext(html.slice(csvStart,csvEnd)+'\nesgCsvRows',{}, {timeout:1000});const esgCsv=buildEsgCsv(reportSummary,'TEST-ESG','2026-12-20');
-assert.equal(esgCsv.length,8);assert.deepEqual(esgCsv[1],['Справа','Дата','ESG — критерій','Статус','Обґрунтування / джерело']);assert.equal(esgCsv[2][2],'E — екологічні дозволи та порушення');assert.equal(esgCsv[2][3],'Не застосовується');assert.match(esgCsv[2][4],/Цей критерій не застосовується/);assert.match(esgCsv[2][4],/Джерело: не надано/);
+assert.equal(esgCsv.length,8);assert.deepEqual(JSON.parse(JSON.stringify(esgCsv[1])),['Справа','Дата','ESG — критерій','Статус','Обґрунтування / джерело']);assert.equal(esgCsv[2][2],'E — екологічні дозволи та порушення');assert.equal(esgCsv[2][3],'Не застосовується');assert.match(esgCsv[2][4],/Цей критерій не застосовується/);assert.match(esgCsv[2][4],/Джерело: не надано/);
 console.log('ESG report: six criteria, N/A reasons, summary counts, JSON archive compatibility and CSV export rows passed');
 
 async function checkEncryptedESG(){
