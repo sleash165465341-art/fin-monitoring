@@ -20,6 +20,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test navigation
         run: |
+          mkdir -p public/data/sanctions
+          cat > public/data/sanctions/auto-lists.json <<'JSON'
+          {"schemaVersion":1,"generatedAt":"2026-12-26T04:17:00Z","sources":{"un":{"label":"UN","url":"https://scsanctions.un.org/resources/xml/en/consolidated.xml","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","retrievedAt":"2026-12-26T04:17:00Z","listDate":"2026-12-25","count":1,"entries":[{"id":"AUTO-UN","names":["AUTO ENTITY"],"status":"UN"}]}}}
+          JSON
           python3 -m http.server 8765 --directory public >/tmp/fin-http.log 2>&1 &
           for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
           curl -fsS http://127.0.0.1:8765/ >/dev/null
@@ -64,6 +68,10 @@ jobs:
               await page.waitForFunction(()=>document.getElementById('fiu-status').textContent.includes('Імпорт не виконано'));
               if(!await page.locator('#fiu-check').isDisabled())failures.push('FIU invalid import not blocked');
               await page.goto('http://127.0.0.1:8765/sanctions.html');
+              await page.waitForFunction(()=>document.getElementById('status-un').textContent.includes('Автоматично завантажено'));
+              await page.locator('#query').fill('auto entity');await page.locator('#search button').click();
+              if(!(await page.locator('#results').textContent()).includes('AUTO-UN'))failures.push('Automatic sanctions snapshot load failed');
+              if(!(await page.locator('#summary').textContent()).includes('НЕПОВНЕ ПОКРИТТЯ'))failures.push('Automatic snapshot partial coverage not reported');
               const un='<CONSOLIDATED_LIST dateGenerated="2026-12-25"><INDIVIDUALS><INDIVIDUAL><REFERENCE_NUMBER>TEST-UN</REFERENCE_NUMBER><FIRST_NAME>TEST</FIRST_NAME><SECOND_NAME>ENTITY</SECOND_NAME><INDIVIDUAL_ALIAS><ALIAS_NAME>TEST ALIAS</ALIAS_NAME></INDIVIDUAL_ALIAS></INDIVIDUAL></INDIVIDUALS><ENTITIES/></CONSOLIDATED_LIST>';
               const sdn='<sdnList><publshInformation><Publish_Date>12/25/2026</Publish_Date><Record_Count>1</Record_Count></publshInformation><sdnEntry><uid>TEST-SDN</uid><lastName>TEST ENTITY</lastName></sdnEntry></sdnList>';
               for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:kind==='sdn'?'SDN.XML':'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);}
