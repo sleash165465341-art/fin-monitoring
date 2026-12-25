@@ -13,3 +13,17 @@ assert.throws(()=>validate([r,r]));
 assert.throws(()=>analyze([r],{amount:0,count:1}));
 assert.equal(analyze([r,{...r,id:'B',client:'OTHER'}],cfg).alerts.filter(x=>x.rule==='M06').length,0);
 console.log('Operation monitoring regression checks passed');
+
+const {parseCSV,clientStats,dueDate,reviewAlert}=globalThis.FMOperationMonitor;
+const csv='id;client;date;direction;currency;amount;thirdParty;unusual;missingEvidence;sanctionsCandidate\nA;TEST;2026-12-25;in;UAH;100,25;no;no;unknown;no';
+assert.equal(parseCSV(csv)[0].amount,100.25);
+assert.throws(()=>parseCSV(csv.replace('100,25','bad')));
+assert.throws(()=>parseCSV(csv+'\nA;TEST;2026-12-25;out;UAH;1;no;no;no;no'));
+const stats=clientStats([r,{...r,id:'B',direction:'out',amount:5}], 'TEST');
+assert.equal(stats.incoming,100);assert.equal(stats.outgoing,5);
+assert.equal(stats.operations,2);assert.throws(()=>clientStats([r],'OTHER'));
+assert.equal(dueDate('2026-12-31',1),'2027-01-01');
+const x=reviewAlert({status:'Новий',history:[]},'На перевірці','TEST','Обґрунтування','2026-12-26T00:00:00Z');
+assert.equal(x.history.length,1);assert.equal(x.history[0].from,'Новий');
+assert.throws(()=>reviewAlert(x,'Закрито з обґрунтуванням','','','2026-12-26T00:00:00Z'));
+console.log('CSV, client analytics and review history checks passed');

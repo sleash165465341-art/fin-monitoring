@@ -169,6 +169,20 @@ jobs:
               await page.locator('#nazk-output button').evaluate(el=>el.click());
               await page.waitForFunction(()=>document.querySelector('[name="evidence2"]').value.includes('НАЗК — огляд окремої декларації'));
               if(await page.locator('[name="status2"]').inputValue()!=='Потребує додаткової перевірки')failures.push('NAZK declaration dossier transfer status failed');
+              await page.goto('http://127.0.0.1:8765/operation-monitor.html');
+              await page.locator('#sample').click();
+              await page.locator('#amount').fill('1000');
+              await page.locator('#count').fill('2');
+              await page.locator('#run button').click();
+              if(!(await page.locator('#summary').textContent()).includes('Операцій: 2'))failures.push('Operation monitor sample failed');
+              await page.locator('#client').selectOption('DEMO-A');
+              if(!(await page.locator('#stats').textContent()).includes('операцій: 2'))failures.push('Client statistics failed');
+              await page.locator('#alerts article').first().locator('select').selectOption('На перевірці');
+              await page.locator('#alerts article').first().locator('input').fill('TEST');
+              await page.locator('#alerts article').first().locator('textarea').fill('Умовне обґрунтування');
+              await page.locator('#alerts article').first().locator('button').click();
+              if(!(await page.locator('#alerts article').first().textContent()).includes('записів історії: 1'))failures.push('Review history failed');
+
 
               }
               await page.close();
