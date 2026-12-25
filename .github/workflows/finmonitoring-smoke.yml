@@ -72,6 +72,7 @@ jobs:
               await page.locator('#query').fill('auto entity');await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('AUTO-UN'))failures.push('Automatic sanctions snapshot load failed');
               if(!(await page.locator('#summary').textContent()).includes('НЕПОВНЕ ПОКРИТТЯ'))failures.push('Automatic snapshot partial coverage not reported');
+              if(!(await page.locator('#automatic-status').textContent()).includes('1/4'))failures.push('Automatic snapshot coverage indicator failed');
               const un='<CONSOLIDATED_LIST dateGenerated="2026-12-25"><INDIVIDUALS><INDIVIDUAL><REFERENCE_NUMBER>TEST-UN</REFERENCE_NUMBER><FIRST_NAME>TEST</FIRST_NAME><SECOND_NAME>ENTITY</SECOND_NAME><INDIVIDUAL_ALIAS><ALIAS_NAME>TEST ALIAS</ALIAS_NAME></INDIVIDUAL_ALIAS></INDIVIDUAL></INDIVIDUALS><ENTITIES/></CONSOLIDATED_LIST>';
               const sdn='<sdnList><publshInformation><Publish_Date>12/25/2026</Publish_Date><Record_Count>1</Record_Count></publshInformation><sdnEntry><uid>TEST-SDN</uid><lastName>TEST ENTITY</lastName></sdnEntry></sdnList>';
               for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:kind==='sdn'?'SDN.XML':'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);}

@@ -53,6 +53,7 @@ node tests/check-xlsx.cjs
 node tests/check-financial.cjs
 node tests/check-esg.cjs
 node tests/check-registry.cjs
+python3 -m unittest discover -s tests -p 'test_update_sanctions.py' -v
 node tests/check-docs.cjs
 ```
 
