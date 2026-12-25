@@ -143,6 +143,15 @@ jobs:
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('НЕ ПЕРЕВІРЕНО'))failures.push('Missing sanctions file state failed');
+              await page.goto('http://127.0.0.1:8765/');
+              await page.locator('#fm-dossier-form').evaluate(el=>{el.elements.namedItem('code').value='12345678';el.elements.namedItem('company').value='TEST COMPANY';});
+              const dossierReport={schema:'finmonitoring-sanctions-screening-v1',status:'preliminary',createdAt:'2026-12-26T00:00:00Z',query:'TEST COMPANY',summary:'НЕПОВНЕ ПОКРИТТЯ',checks:[{source:'un',checked:true,date:'2026-12-25',records:1,exactCount:0,similarCount:0,translitCount:0,snapshot:{sha256:'a'.repeat(64)}}]};
+              await page.locator('#fm-dossier-sanctions-file').setInputFiles({name:'sanctions-screening-report.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dossierReport))});
+              page.on('dialog',dialog=>dialog.accept());
+              await page.locator('#fm-dossier-sanctions-import-btn').evaluate(el=>el.click());
+              await page.waitForFunction(()=>document.querySelector('[name="evidence1"]').value.includes('Перевірений запит: TEST COMPANY'));
+              if(await page.locator('[name="status1"]').inputValue()!=='Потребує додаткової перевірки')failures.push('Sanctions evidence dossier transfer status failed');
+              if(!(await page.locator('#fm-dossier-sanctions-status').textContent()).includes('Імпорт оброблено'))failures.push('Sanctions dossier import status failed');
               await page.close();
             }
             await browser.close();
