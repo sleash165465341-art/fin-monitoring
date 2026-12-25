@@ -37,6 +37,13 @@ jobs:
           for f in server/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
       - name: Verify schema and constraints
         run: psql -v ON_ERROR_STOP=1 -f server/test/database.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install server dependencies
+        run: npm install --prefix server --no-audit --no-fund
+      - name: Test real database sessions
+        run: node --test server/test/session-db.test.mjs
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
