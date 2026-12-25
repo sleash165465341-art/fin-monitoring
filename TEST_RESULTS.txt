@@ -1,8 +1,8 @@
 FINMONITORING — контрольна точка аудиту
 Дата: 26.12.2026 (Київ)
 Гілка: main
-Перевірений коміт: 6166c84f45560a0e8d07f5d0f089fdd475e2a1a0
-Версія сторінки: 9.32
+Перевірений коміт документації: cf5bea090cd48e766e33ff214c3a31ce313aeab8
+Версія головної сторінки: 9.32
 Версія ESG: 1.6
 
 JavaScript syntax: 51/51 PASS
@@ -12,9 +12,24 @@ Missing internal anchor targets: 0
 Original logo assets: present; not changed
 Network fetch call sites in public/index.html: 6
 Static inventory of network scripts; absence of automatic requests requires browser verification.
-GitHub Actions run 51858159060: 8/9 groups PASS; documentation check failed on obsolete counts.
-Browser run 51858159023: Chromium installation PASS; home navigation assertion failed on hidden legacy section.
-Render deploy dep-dcneumc9v7es73cah5og: live.
-External API reachability, real data completeness, production security: NOT VERIFIED.
 
-Цей файл фіксує попередній підтверджений запуск, а не результат наступного коміту.
+GitHub Actions static quality run 51863790455 (commit 05dd68e): SUCCESS.
+Parser tests: 9/9 PASS (UN, UK, OFAC SDN/Non-SDN; invalid XML, DTD, duplicate IDs, record counts, ISO date).
+AML, vault, XLSX, financial analytics, ESG, source catalogue and documentation checks: PASS.
+Browser smoke run 51863790462 (commit 05dd68e): IN PROGRESS at Chromium installation; dossier transfer browser assertions not yet confirmed.
+Sanctions updater run 51862960173: SUCCESS.
+Automatic public snapshot commit: 7d56882024bc0dea5bb99f073034e242f8ea4510.
+Snapshot generated: 2026-12-25T23:16:42Z.
+Snapshot size: 3,702,154 bytes.
+UN: 1,008 records; list date 2026-12-25.
+UK: 6,478 records; list date 2026-12-23.
+OFAC SDN: 19,635 records; list date 2026-12-18.
+OFAC Non-SDN: 486 records; list date 2026-11-04.
+Automated refresh schedule: daily 04:17 UTC; manual workflow_dispatch available.
+The default 7-day freshness control is a configurable demo setting, not a legal requirement; OFAC Non-SDN is outside this interval.
+EU, Ukraine NSDC and State Financial Monitoring Service lists remain manual imports / manual verification.
+Sanctions JSON export and dossier import added; NАЗК declaration JSON can be transferred to PEP evidence. Latest browser assertions remain pending.
+Render deployment dep-dcnfmh61egvs73aefou0 for commit cf5bea090cd48e766e33ff214c3a31ce313aeab8: LIVE.
+External source completeness, official legal status, server-side authentication, role separation, audit logging and production security: NOT VERIFIED.
+
+This file records the latest confirmed checks; pending browser assertions are explicitly not reported as passed.
