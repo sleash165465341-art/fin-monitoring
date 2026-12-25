@@ -1,5 +1,10 @@
 name: Оновлення офіційних санкційних переліків
 on:
+  push:
+    paths:
+      - 'scripts/update_sanctions.py'
+      - 'tests/test_update_sanctions.py'
+      - '.github/workflows/update-sanctions.yml'
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
