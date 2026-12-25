@@ -14,6 +14,9 @@ class FeedParserTests(unittest.TestCase):
   date,rows=parse_document("ofac_sdn",OFAC); self.assertEqual(date,"2026-12-25"); self.assertIn("ALIAS PERSON",rows[0]["names"]); self.assertIn("TEST-PROGRAM",rows[0]["status"])
  def test_non_sdn_uses_legacy_parser(self):
   _,rows=parse_document("ofac_non_sdn",OFAC); self.assertEqual(rows[0]["id"],"OFAC-1")
+ def test_un_iso_datetime_date(self):
+  raw=UN.replace(b"2026-12-25",b"2026-12-25T14:30:00Z")
+  date,_=parse_document("un",raw); self.assertEqual(date,"2026-12-25")
  def test_reject_wrong_root(self):
   with self.assertRaises(ValueError): parse_document("un",b"<html>not a list</html>")
  def test_reject_dtd(self):

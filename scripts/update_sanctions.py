@@ -31,6 +31,10 @@ def unique(values):
  return out
 def date_iso(raw,formats=("%Y-%m-%d","%m/%d/%Y","%d/%m/%Y")):
  raw=(raw or "").strip()
+ try:
+  parsed=datetime.fromisoformat(raw.replace("Z","+00:00"))
+  return parsed.date().isoformat()
+ except ValueError: pass
  for fmt in formats:
   try: return datetime.strptime(raw,fmt).date().isoformat()
   except ValueError: pass
@@ -122,7 +126,7 @@ def update_snapshot():
   raw=download(cfg["url"]); list_date,entries=parse_document(sid,raw)
   if len(entries)<cfg["min_count"]: raise ValueError(f"{sid}: suspiciously small list ({len(entries)} records)")
   digest=hashlib.sha256(raw).hexdigest(); previous=old_sources.get(sid,{})
-  if previous.get("sha256")==digest and previous.get("entries"):
+  if previous.get("sha256")==digest and previous.get("entries") and previous.get("listDate")==list_date:
    new_sources[sid]=previous; print(f"UNCHANGED {sid}: {len(entries)} records; SHA-256 {digest}")
   else:
    changed=True
