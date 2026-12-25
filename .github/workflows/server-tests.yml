@@ -12,6 +12,31 @@ on:
 permissions:
   contents: read
 jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fm_test
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: fm_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U fm_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: fm_test
+      PGPASSWORD: test_only
+      PGDATABASE: fm_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations
+        run: |
+          for f in server/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
+      - name: Verify schema and constraints
+        run: psql -v ON_ERROR_STOP=1 -f server/test/database.sql
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
