@@ -32,3 +32,15 @@ for (const patch of [{sanctionsConfirmed:1},{critical:1},{uncertain:1},{specialP
 eq(Boolean(f.reviewApprovalWarning(q,'Середній','')),true);
 eq(f.reviewApprovalWarning(q,'Середній','Документоване рішення відповідального працівника'),'');
 console.log('AML regression checks passed: '+count);
+
+const freshFn=html.match(/function dossierFreshness\(last,due,trigger,evidence,today\)\{[\s\S]*?\}\nconst get=/);
+assert.ok(freshFn);
+const fresh=vm.runInNewContext('('+freshFn[0].replace(/\nconst get=$/,'')+')');
+assert.equal(fresh('2026-01-01','2026-12-25','none','Доказ','2026-12-26'),'Плановий строк прострочено');
+assert.equal(fresh('2026-01-01','2026-12-26','none','Доказ','2026-12-26'),'Плановий строк сьогодні');
+assert.equal(fresh('2026-01-01','2027-01-01','ownership','Доказ','2026-12-26'),'Потрібен позаплановий перегляд');
+assert.equal(fresh('2026-01-01','2027-01-01','none','','2026-12-26'),'Недостатньо даних про актуальність');
+assert.equal(fresh('2026-02-30','2027-01-01','none','Доказ','2026-12-26'),'Недостатньо даних про актуальність');
+assert.match(html,/get\('code'\)\.readOnly=true/);
+assert.match(html,/x\.needsReview=true/);
+console.log('Dossier identity and freshness regression checks passed');
