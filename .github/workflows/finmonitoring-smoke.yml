@@ -84,6 +84,14 @@ jobs:
               await page.waitForFunction(()=>document.getElementById('status-nsdc-legal').textContent.includes('Імпорт не виконано'));
               await page.locator('#search button').click();
               if((await page.locator('#results').textContent()).includes('TEST-UA'))failures.push('NSDC stale results after invalid import');
+              const eu='<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-12-25T12:00:00Z"><sanctionEntity euReferenceNumber="TEST-EU"><nameAlias wholeName="TEST EU ALIAS"/></sanctionEntity></export>';
+              const uk='<Designations><DateGenerated>2026-12-25</DateGenerated><Designation><UniqueID>TEST-UK</UniqueID><RegimeName>Test regime</RegimeName><Names><Name><Name1>TEST</Name1><Name6>SURNAME</Name6></Name></Names></Designation></Designations>';
+              for(const [kind,body,query,id] of [['eu',eu,'test eu alias','TEST-EU'],['uk',uk,'surname test','TEST-UK']]){
+                await page.locator('#upload-'+kind).setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});
+                await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);
+                await page.locator('#query').fill(query);await page.locator('#search button').click();
+                if(!(await page.locator('#results').textContent()).includes(id))failures.push(kind+' sanctions alias failed');
+              }
               await page.locator('#reset').click();
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
