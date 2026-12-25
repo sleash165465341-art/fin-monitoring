@@ -53,3 +53,22 @@ const before = search('ПЕП').map(a => a.href).sort();
 list.children.reverse();
 assert.deepEqual(search('ПЕП').map(a => a.href).sort(), before);
 console.log('Registry regression checks passed');
+
+ 
+// Connection graph: imported evidence must follow the same limits and enums as the form.
+const graph = fs.readFileSync(path.join(__dirname, '../public/connections.html'), 'utf8');
+const normalize = graph.match(/function normalizeConnections\(records\)\{[\s\S]*?\}function draw\(\)/);
+assert.ok(normalize, 'Missing connection import validator');
+const parseConnections = vm.runInNewContext('('+normalize[0].replace(/function draw\(\)$/, '')+')');
+const edge = {a:' A ',b:'B',t:'Спільний КБВ',s:'Підтверджений',e:'Умовне джерело'};
+assert.equal(parseConnections([edge])[0].a,'A');
+assert.equal(parseConnections([edge])[0].level,'Немає даних');
+for(const bad of [{b:'A'},{a:'x'.repeat(81)},{t:'Unknown'},{s:'Unknown'},{esg:'Unknown'},{level:'3 — високий'},{esg:'E — екологічна',level:'3 — високий',impact:''},{e:' '},{impact:5}]) {
+  assert.throws(()=>parseConnections([{...edge,...bad}]));
+}
+assert.equal(parseConnections([{...edge,esg:'E — екологічна',level:'3 — високий',impact:'Умовне обґрунтування'}])[0].level,'3 — високий');
+assert.throws(()=>parseConnections(Array(51).fill(edge)));
+assert.match(graph,/function draw\(\)\{\$\('paths'\)\.textContent='';/);
+assert.match(graph,/\$\('focusNode'\)\.oninput=\(\)=>\{\$\('paths'\)\.textContent=''/);
+assert.match(graph,/normalizeConnections\(JSON\.parse\(await file\.text\(\)\)\)/);
+console.log('Connection import and stale-result regression checks passed');
