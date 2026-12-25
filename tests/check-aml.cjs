@@ -26,9 +26,9 @@ for (const [date,months,expected] of [['2024-01-31',1,'2024-02-29'],['2025-01-31
 for (const [date,expected] of [['2026-12-12','Прострочено'],['2026-12-13','Строк сьогодні'],['2027-01-12','Наближається строк'],['2027-01-13','Строк не настав'],['','Дата не визначена']]) eq(f.reviewDueStatus(date,'2026-12-13'),expected);
 for (const value of ['', '  ', 'Н/Д', 'Не встановлено', 'todo', '...']) eq(f.hasDocumentedEvidence(value),false);
 eq(f.hasDocumentedEvidence('Витяг з реєстру 2026-12-13'),true);
-const q = {sanctionsConfirmed:0,critical:0,uncertain:0,specialPending:0,indicatorPending:0,answered:3,total:3,documented:3,preliminary:'Низький'};
+const q = {sanctionsConfirmed:0,critical:0,uncertain:0,specialPending:0,indicatorPending:0,detected:0,indicatorsDetected:0,answered:3,total:3,documented:3,preliminary:'Низький'};
 eq(f.reviewApprovalWarning(q,'Низький',''),'');
-for (const patch of [{sanctionsConfirmed:1},{critical:1},{uncertain:1},{specialPending:1},{indicatorPending:1},{documented:2},{answered:2,documented:2},{total:0},{critical:NaN},{preliminary:'НЕ ЗАПОВНЕНО'}]) eq(Boolean(f.reviewApprovalWarning({...q,...patch},'Низький','')),true);
+for (const patch of [{sanctionsConfirmed:1},{critical:1},{uncertain:1},{specialPending:1},{indicatorPending:1},{documented:2},{answered:2,documented:2},{total:0},{critical:NaN},{detected:1},{indicatorsDetected:1},{detected:undefined},{indicatorsDetected:-1},{preliminary:'НЕ ЗАПОВНЕНО'}]) eq(Boolean(f.reviewApprovalWarning({...q,...patch},'Низький','')),true);
 eq(Boolean(f.reviewApprovalWarning(q,'Середній','')),true);
 eq(f.reviewApprovalWarning(q,'Середній','Документоване рішення відповідального працівника'),'');
 console.log('AML regression checks passed: '+count);
