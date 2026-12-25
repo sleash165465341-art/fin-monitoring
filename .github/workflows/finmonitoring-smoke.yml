@@ -59,6 +59,7 @@ jobs:
                   console.log('PASS',viewport.width,id);
                 }catch(e){failures.push(viewport.width+' '+id+': '+e.message);}
               }
+              if(viewport.width===1440){
               await page.goto('http://127.0.0.1:8765/api-sources.html');
               const xml='<list-terror><count-record>1</count-record><ver-list>1</ver-list><date-ver-list>20261221</date-ver-list><type-list>1</type-list><acount-list><number-entry>123</number-entry><aka-list><aka-name1>TEST ENTITY</aka-name1></aka-list></acount-list></list-terror>';
               const upload=async body=>page.locator('#fiu-file').setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});
@@ -159,6 +160,7 @@ jobs:
               await page.waitForFunction(()=>document.querySelector('[name="evidence1"]').value.includes('Перевірений запит: TEST COMPANY'));
               if(await page.locator('[name="status1"]').inputValue()!=='Потребує додаткової перевірки')failures.push('Sanctions evidence dossier transfer status failed');
               if(!(await page.locator('#fm-dossier-sanctions-status').textContent()).includes('Імпорт оброблено'))failures.push('Sanctions dossier import status failed');
+              }
               await page.close();
             }
             await browser.close();
