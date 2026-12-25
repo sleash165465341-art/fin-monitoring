@@ -1,0 +1,35 @@
+name: Sanctions live feed pilot
+on:
+  push:
+    branches: [finmonitoring-10]
+    paths: ['.github/workflows/sanctions-live.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download OFAC
+        id: ofac
+        continue-on-error: true
+        run: python scripts/update_ofac.py
+      - name: Download UN
+        id: un
+        continue-on-error: true
+        run: python scripts/update_un.py
+      - name: Consolidate
+        run: python scripts/combine_sanctions.py
+      - name: Save pilot snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanctions-pilot
+          path: var/sanctions/
+          retention-days: 7
+      - name: Require both feeds
+        if: always()
+        run: test "${{ steps.ofac.outcome }}" = success && test "${{ steps.un.outcome }}" = success
