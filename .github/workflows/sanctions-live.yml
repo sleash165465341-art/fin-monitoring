@@ -24,6 +24,17 @@ jobs:
         run: python scripts/update_un.py
       - name: Consolidate
         run: python scripts/combine_sanctions.py
+      - name: Prepare website snapshot
+        run: |
+          mkdir -p public/data/sanctions
+          cp var/sanctions/combined.json public/data/sanctions/combined.json
+          python -c 'import json; d=json.load(open("public/data/sanctions/combined.json")); print("Records:",len(d["records"])); print("Coverage:",d["coverage"]); assert {r["jurisdiction"] for r in d["records"]} >= {"US","UN"}'
+      - name: Save website snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-sanctions
+          path: public/data/sanctions/combined.json
+          if-no-files-found: error
       - name: Save pilot snapshot
         uses: actions/upload-artifact@v4
         with:
