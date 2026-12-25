@@ -66,7 +66,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/sanctions.html');
               const un='<CONSOLIDATED_LIST dateGenerated="2026-12-25"><INDIVIDUALS><INDIVIDUAL><REFERENCE_NUMBER>TEST-UN</REFERENCE_NUMBER><FIRST_NAME>TEST</FIRST_NAME><SECOND_NAME>ENTITY</SECOND_NAME><INDIVIDUAL_ALIAS><ALIAS_NAME>TEST ALIAS</ALIAS_NAME></INDIVIDUAL_ALIAS></INDIVIDUAL></INDIVIDUALS><ENTITIES/></CONSOLIDATED_LIST>';
               const sdn='<sdnList><publshInformation><Publish_Date>12/25/2026</Publish_Date><Record_Count>1</Record_Count></publshInformation><sdnEntry><uid>TEST-SDN</uid><lastName>TEST ENTITY</lastName></sdnEntry></sdnList>';
-              for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);}
+              for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:kind==='sdn'?'SDN.XML':'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);}
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
               const matches=await page.locator('#results').textContent();
@@ -92,6 +92,16 @@ jobs:
                 await page.locator('#query').fill(query);await page.locator('#search button').click();
                 if(!(await page.locator('#results').textContent()).includes(id))failures.push(kind+' sanctions alias failed');
               }
+              const non=sdn.replace('TEST-SDN','TEST-NON-SDN').replace('</sdnEntry>','<programList><program>TEST-PROGRAM</program></programList></sdnEntry>');
+              await page.locator('#upload-non-sdn').setInputFiles({name:'CONSOLIDATED.XML',mimeType:'text/xml',buffer:Buffer.from(non)});
+              await page.waitForFunction(()=>document.getElementById('status-non-sdn').textContent.includes('Імпортовано'));
+              await page.locator('#query').fill('test entity');await page.locator('#search button').click();
+              const all=await page.locator('#results').textContent();
+              if(!all.includes('TEST-NON-SDN (статус з файла: TEST-PROGRAM)')||!all.includes('TEST-SDN'))failures.push('Non-SDN separate results/program failed');
+              await page.locator('#upload-non-sdn').setInputFiles({name:'SDN.XML',mimeType:'text/xml',buffer:Buffer.from(sdn)});
+              await page.waitForFunction(()=>document.getElementById('status-non-sdn').textContent.includes('Імпорт не виконано'));
+              await page.locator('#search button').click();
+              if((await page.locator('#results').textContent()).includes('TEST-NON-SDN'))failures.push('Non-SDN wrong filename/stale result failed');
               await page.locator('#reset').click();
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
