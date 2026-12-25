@@ -72,3 +72,16 @@ assert.match(graph,/function draw\(\)\{\$\('paths'\)\.textContent='';/);
 assert.match(graph,/\$\('focusNode'\)\.oninput=\(\)=>\{\$\('paths'\)\.textContent=''/);
 assert.match(graph,/normalizeConnections\(JSON\.parse\(await file\.text\(\)\)\)/);
 console.log('Connection import and stale-result regression checks passed');
+
+const candidate = html.match(/function candidateRecord\(item,mode,query\)\{[\s\S]*?\}\nfunction reset\(/);
+assert.ok(candidate, 'Missing GLEIF candidate validator');
+const candidateRecord=vm.runInNewContext('('+candidate[0].replace(/\nfunction reset\($/,'')+')');
+const entity={attributes:{lei:'ABCDEFGHIJKLMNOPQR12',entity:{jurisdiction:'UA',registeredAs:'12345678',registeredAt:{id:'RA000567'},legalName:{name:'TEST COMPANY'}},registration:{status:'ISSUED'}}};
+assert.equal(candidateRecord(entity,'code','12345678').eligible,true);
+assert.equal(candidateRecord(entity,'code','87654321'),null);
+assert.equal(candidateRecord(entity,'lei','OTHER'),null);
+assert.equal(candidateRecord({...entity,attributes:{...entity.attributes,entity:{...entity.attributes.entity,jurisdiction:'PL'}}},'name','TEST'),null);
+assert.equal(candidateRecord({...entity,attributes:{...entity.attributes,entity:{...entity.attributes.entity,registeredAt:{id:'UNKNOWN'}}}},'name','TEST').eligible,false);
+const sanctions=fs.readFileSync(path.join(__dirname,'../public/sanctions.html'),'utf8');
+assert.match(sanctions,/x\.names\.filter\(n=>typeof n==='string'\)\.map\(norm\)\.filter\(Boolean\)/);
+console.log('GLEIF candidate and sanctions normalization checks passed');

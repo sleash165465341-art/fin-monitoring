@@ -79,7 +79,7 @@ jobs:
               if(!(await page.locator('#automatic-status').textContent()).includes('1/4'))failures.push('Automatic snapshot coverage indicator failed');
               const un='<CONSOLIDATED_LIST dateGenerated="2026-12-25"><INDIVIDUALS><INDIVIDUAL><REFERENCE_NUMBER>TEST-UN</REFERENCE_NUMBER><FIRST_NAME>TEST</FIRST_NAME><SECOND_NAME>ENTITY</SECOND_NAME><INDIVIDUAL_ALIAS><ALIAS_NAME>TEST ALIAS</ALIAS_NAME></INDIVIDUAL_ALIAS></INDIVIDUAL></INDIVIDUALS><ENTITIES/></CONSOLIDATED_LIST>';
               const sdn='<sdnList><publshInformation><Publish_Date>12/25/2026</Publish_Date><Record_Count>1</Record_Count></publshInformation><sdnEntry><uid>TEST-SDN</uid><lastName>TEST ENTITY</lastName></sdnEntry></sdnList>';
-              for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:kind==='sdn'?'SDN.XML':'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);}
+              for(const [kind,body] of [['un',un],['sdn',sdn]]){await page.locator('#upload-'+kind).setInputFiles({name:kind==='sdn'?'SDN.XML':'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Ручний імпорт'),kind);}
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
               const matches=await page.locator('#results').textContent();
@@ -89,7 +89,7 @@ jobs:
               if(!(await page.locator('#results').textContent()).includes('TEST-UN'))failures.push('UN alias match failed');
               const nsdc=JSON.stringify([{sid:'TEST-UA',name:'TEST ENTITY',aliases:['TEST UA ALIAS'],translit:null,status:'test-status'}]);
               await page.locator('#upload-nsdc-legal').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(nsdc)});
-              await page.waitForFunction(()=>document.getElementById('status-nsdc-legal').textContent.includes('Імпортовано'));
+              await page.waitForFunction(()=>document.getElementById('status-nsdc-legal').textContent.includes('Ручний імпорт'));
               await page.locator('#query').fill('test ua alias');
               await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('TEST-UA (статус з файла: test-status)'))failures.push('NSDC alias/status failed');
@@ -101,13 +101,13 @@ jobs:
               const uk='<Designations><DateGenerated>2026-12-25</DateGenerated><Designation><UniqueID>TEST-UK</UniqueID><RegimeName>Test regime</RegimeName><Names><Name><Name1>TEST</Name1><Name6>SURNAME</Name6></Name></Names></Designation></Designations>';
               for(const [kind,body,query,id] of [['eu',eu,'test eu alias','TEST-EU'],['uk',uk,'surname test','TEST-UK']]){
                 await page.locator('#upload-'+kind).setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});
-                await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Імпортовано'),kind);
+                await page.waitForFunction(k=>document.getElementById('status-'+k).textContent.includes('Ручний імпорт'),kind);
                 await page.locator('#query').fill(query);await page.locator('#search button').click();
                 if(!(await page.locator('#results').textContent()).includes(id))failures.push(kind+' sanctions alias failed');
               }
               const non=sdn.replace('TEST-SDN','TEST-NON-SDN').replace('</sdnEntry>','<programList><program>TEST-PROGRAM</program></programList></sdnEntry>');
               await page.locator('#upload-non-sdn').setInputFiles({name:'CONSOLIDATED.XML',mimeType:'text/xml',buffer:Buffer.from(non)});
-              await page.waitForFunction(()=>document.getElementById('status-non-sdn').textContent.includes('Імпортовано'));
+              await page.waitForFunction(()=>document.getElementById('status-non-sdn').textContent.includes('Ручний імпорт'));
               await page.locator('#query').fill('test entity');await page.locator('#search button').click();
               const all=await page.locator('#results').textContent();
               if(!all.includes('TEST-NON-SDN (статус з файла: TEST-PROGRAM)')||!all.includes('TEST-SDN'))failures.push('Non-SDN separate results/program failed');
@@ -128,7 +128,7 @@ jobs:
               if((await page.locator('#results').textContent()).includes('TEST-UN'))failures.push('Similar candidates leaked into exact mode');
               const fullFiu=xml.replace('TEST ENTITY','ТЕСТОВИЙ СУБЄКТ');
               await page.locator('#upload-fiu').setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(fullFiu)});
-              await page.waitForFunction(()=>document.getElementById('status-fiu').textContent.includes('Імпортовано'));
+              await page.waitForFunction(()=>document.getElementById('status-fiu').textContent.includes('Ручний імпорт'));
               await page.locator('#translit').check();
               await page.locator('#query').fill('testovyi subiekt');await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('Транслітерація: 1'))failures.push('FIU transliteration failed');
@@ -136,7 +136,7 @@ jobs:
               if(await page.locator('#report-export').isDisabled())failures.push('Report export disabled');
               const russian=xml.replace('TEST ENTITY','ТЕСТОВЫЙ СУБЪЕКТ');
               await page.locator('#upload-fiu').setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(russian)});
-              await page.waitForFunction(()=>document.getElementById('status-fiu').textContent.includes('Імпортовано'));
+              await page.waitForFunction(()=>document.getElementById('status-fiu').textContent.includes('Ручний імпорт'));
               await page.locator('#query').fill('testovyi subekt');await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('Транслітерація: 1'))failures.push('Russian transliteration failed');
               await page.locator('#query').fill('тестовый субьект');await page.locator('#search button').click();
@@ -153,6 +153,7 @@ jobs:
               await page.locator('#fm-dossier-sanctions-file').setInputFiles({name:'sanctions-screening-report.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dossierReport))});
               page.once('dialog',dialog=>dialog.dismiss());
               await page.locator('#fm-dossier-sanctions-import-btn').evaluate(el=>el.click());
+              await page.waitForFunction(()=>document.getElementById('fm-dossier-sanctions-status').textContent.includes('Перенесення скасовано'));
               if(!(await page.locator('#fm-dossier-sanctions-status').textContent()).includes('Перенесення скасовано'))failures.push('Sanctions dossier cancel status failed');
               if(await page.locator('[name="evidence1"]').inputValue())failures.push('Canceled sanctions transfer changed dossier');
               page.once('dialog',dialog=>dialog.accept());
