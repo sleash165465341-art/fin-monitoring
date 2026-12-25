@@ -1,0 +1,52 @@
+name: Finmonitoring browser smoke tests
+on:
+  push:
+    paths:
+      - 'public/**'
+      - '.github/workflows/finmonitoring-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test navigation
+        run: |
+          python3 -m http.server 8765 --directory public >/tmp/fin-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch();
+            const failures=[];
+            for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+              const page=await browser.newPage({viewport});
+              page.on('pageerror',e=>failures.push(viewport.width+': '+e.message));
+              await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const nav=page.locator('#fm-topbar button[data-fm-nav]');
+              const count=await nav.count();
+              if(!count) failures.push('No navigation buttons');
+              for(let i=0;i<count;i++){
+                const button=nav.nth(i),id=await button.getAttribute('data-fm-nav');
+                try{
+                  if(!await button.isVisible()){
+                    await page.locator('#fm-menu-toggle').click({timeout:3000});
+                  }
+                  await button.click({timeout:3000});
+                  await page.locator('[id="'+id+'"]').waitFor({state:'visible',timeout:3000});
+                  console.log('PASS',viewport.width,id);
+                }catch(e){failures.push(viewport.width+' '+id+': '+e.message);}
+              }
+              await page.close();
+            }
+            await browser.close();
+            if(failures.length){console.error(failures.join('\n'));process.exitCode=1;}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
