@@ -121,6 +121,13 @@ jobs:
               if(!(await page.locator('#results').textContent()).includes('Транслітерація: 1'))failures.push('FIU transliteration failed');
               if(!(await page.locator('#summary').textContent()).includes('НЕПОВНЕ ПОКРИТТЯ'))failures.push('Coverage summary missing');
               if(await page.locator('#report-export').isDisabled())failures.push('Report export disabled');
+              const russian=xml.replace('TEST ENTITY','ТЕСТОВЫЙ СУБЪЕКТ');
+              await page.locator('#upload-fiu').setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(russian)});
+              await page.waitForFunction(()=>document.getElementById('status-fiu').textContent.includes('Імпортовано'));
+              await page.locator('#query').fill('testovyi subekt');await page.locator('#search button').click();
+              if(!(await page.locator('#results').textContent()).includes('Транслітерація: 1'))failures.push('Russian transliteration failed');
+              await page.locator('#query').fill('тестовый субьект');await page.locator('#search button').click();
+              if((await page.locator('#results').textContent()).includes('Транслітерація: 1'))failures.push('Cyrillic names conflated by transliteration');
               await page.locator('#query').fill('another test');
               if(!await page.locator('#report-export').isDisabled())failures.push('Stale report export enabled');
               await page.locator('#reset').click();
