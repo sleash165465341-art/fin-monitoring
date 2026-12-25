@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hashToken,createSession,authenticate,revokeSession,hasRole} from '../auth.mjs';
+import {canReadDossier,audit} from '../access.mjs';
+test('token digest is deterministic and 32 bytes',()=>{assert.equal(hashToken('x').length,32);assert.deepEqual(hashToken('x'),hashToken('x'));assert.notDeepEqual(hashToken('x'),hashToken('y'));});
+test('invalid session token never queries database',async()=>{const db={query(){throw Error('unexpected query')}};assert.equal(await authenticate(db,'bad'),null);await revokeSession(db,'bad');});
+test('session stores hash not raw token',async()=>{let params;const token=await createSession({query:async(q,p)=>{params=p;return {rowCount:1}}},1);assert.match(token,/^[A-Za-z0-9_-]{43}$/);assert.deepEqual(params[0],hashToken(token));assert.equal(params[1],1);});
+test('inactive user cannot create session',async()=>{await assert.rejects(createSession({query:async()=>({rowCount:0})},1));});
+test('roles deny missing or unauthorized user',()=>{assert.equal(hasRole(null,['administrator']),false);assert.equal(hasRole({role:'analyst'},['administrator']),false);assert.equal(hasRole({role:'reviewer'},['reviewer']),true);});
+test('invalid dossier access denied before query',async()=>{const db={query(){throw Error('unexpected query')}};assert.equal(await canReadDossier(db,null,1),false);assert.equal(await canReadDossier(db,{role:'analyst',id:1},'1 OR 1=1'),false);});
+test('invalid audit outcome rejected',async()=>{await assert.rejects(audit({query(){throw Error('unexpected query')}},1,'login',null,'unknown'),/Invalid audit event/);});
