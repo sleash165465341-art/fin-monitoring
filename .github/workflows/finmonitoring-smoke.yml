@@ -1,4 +1,7 @@
 name: Finmonitoring browser smoke tests
+concurrency:
+  group: finmonitoring-browser-smoke
+  cancel-in-progress: true
 on:
   push:
     paths:
