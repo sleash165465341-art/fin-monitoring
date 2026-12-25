@@ -1,22 +1,20 @@
-FINMONITORING — результати статичного аудиту
-Дата аудиту: 20.12.2026
+FINMONITORING — контрольна точка аудиту
+Дата: 26.12.2026 (Київ)
 Гілка: main
-Перевірений базовий коміт: 07c39060a7341e73dae9a3db291678f08de6bf09
+Перевірений коміт: 6166c84f45560a0e8d07f5d0f089fdd475e2a1a0
 Версія сторінки: 9.32
 Версія ESG: 1.6
 
-JavaScript syntax: 29/29 PASS
-Internal anchor references: 47/47 PASS
+JavaScript syntax: 51/51 PASS
+Internal anchor references: 49/49 PASS
 Local assets: 10/10 PASS
-Missing local assets: 0
 Missing internal anchor targets: 0
-Original logo assets: present; logo files not changed by this documentation update
-Private document/server/database/key files in public/: 0
-Automatic API calls in public/index.html: 0 detected (static source scan only)
-GitHub Actions run #78 on the base commit: 8/8 test commands PASS
-Documentation consistency: PASS in GitHub Actions run #79 (9/9 test commands successful on commit a3bdc259cd66e9e8bef3ab757a95a144067b8f92)
-GitHub Actions run #80 on commit 9e590d37775f8d883ff5b067ba8eec18b9cd387b: 9/9 test commands PASS
-Render configuration: present in render.yaml; actual deployment NOT VERIFIED
-Browser runtime, mobile device behavior and external URL availability: NOT TESTED
+Original logo assets: present; not changed
+Network fetch call sites in public/index.html: 6
+Static inventory of network scripts; absence of automatic requests requires browser verification.
+GitHub Actions run 51858159060: 8/9 groups PASS; documentation check failed on obsolete counts.
+Browser run 51858159023: Chromium installation PASS; home navigation assertion failed on hidden legacy section.
+Render deploy dep-dcneumc9v7es73cah5og: live.
+External API reachability, real data completeness, production security: NOT VERIFIED.
 
-Обмеження: цей файл фіксує статичний аудит базового коміту та окремі підтверджені CI-запуски. Найновіший стан після оновлення цього файлу перевіряйте в GitHub Actions.
+Цей файл фіксує попередній підтверджений запуск, а не результат наступного коміту.

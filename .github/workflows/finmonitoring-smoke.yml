@@ -32,6 +32,11 @@ jobs:
               const page=await browser.newPage({viewport});
               page.on('pageerror',e=>failures.push(viewport.width+': '+e.message));
               await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const apiRequests=[];
+              page.on('request',r=>{if(['api.gleif.org','data.gov.ua'].includes(new URL(r.url()).hostname))apiRequests.push(r.url());});
+              await page.reload({waitUntil:'load'});
+              await page.waitForTimeout(500);
+              if(apiRequests.length)failures.push('Unexpected API request without user action');
               const nav=page.locator('#fm-topbar button[data-fm-nav]');
               const count=await nav.count();
               if(!count) failures.push('No navigation buttons');
@@ -42,7 +47,8 @@ jobs:
                     await page.locator('#fm-menu-toggle').click({timeout:3000});
                   }
                   await button.click({timeout:3000});
-                  await page.locator('[id="'+id+'"]').waitFor({state:'visible',timeout:3000});
+                  await page.locator('[id="'+(id==='fm-home'?'fm-masthead':id)+'"]').waitFor({state:'visible',timeout:3000});
+                  if(id==='fm-home' && await page.locator('body').getAttribute('data-fm-page')!=='fm-home')throw Error('Home page state not selected');
                   console.log('PASS',viewport.width,id);
                 }catch(e){failures.push(viewport.width+' '+id+': '+e.message);}
               }

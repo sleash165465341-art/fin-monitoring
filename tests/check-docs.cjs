@@ -17,7 +17,7 @@ assert.ok(readme.startsWith('# Finmonitoring ' + version + ' — публічн�
 assert.match(html, /<html lang="uk"/, 'Інтерфейс сторінки має бути українською');
 assert.match(readme, /не є виробничою системою/);
 assert.match(readme, /Використовуйте лише вигадані/);
-assert.match(readme, /Автоматичне отримання відомостей[\s\S]*не підключено/);
+assert.match(readme, /Повноцінне автоматичне отримання відомостей з ЄДР[^\n]*не підключено/);
 assert.match(readme, /не підтверджує/);
 assert.doesNotMatch(readme, /\b7\.[12]\b/, 'README містить застарілу версію 7.x');
 assert.doesNotMatch(readme, /Публічний URL ще не створено/, 'Не можна без перевірки стверджувати, що URL не існує');
@@ -33,7 +33,7 @@ assert.ok(readme.includes('test -f public/index.html'));
 assert.ok(readme.includes('./public'));
 
 const scriptCount = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)].length;
-assert.equal(scriptCount, 29, 'Оновіть TEST_RESULTS.txt після зміни кількості script-блоків');
+assert.equal(scriptCount, 51, 'Оновіть TEST_RESULTS.txt після зміни кількості script-блоків');
 assert.ok(results.includes('JavaScript syntax: ' + scriptCount + '/' + scriptCount + ' PASS'));
 
 const clean = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
@@ -52,7 +52,7 @@ for (const match of clean.matchAll(/<([a-z][\w:-]*)\b((?:"[^"]*"|'[^']*'|[^'">])
 const missingAnchors = links.filter(id => {
   try { return !ids.has(decodeURIComponent(id)); } catch { return true; }
 });
-assert.equal(links.length, 47, 'Оновіть TEST_RESULTS.txt після зміни кількості внутрішніх посилань');
+assert.equal(links.length, 49, 'Оновіть TEST_RESULTS.txt після зміни кількості внутрішніх посилань');
 assert.equal(missingAnchors.length, 0, 'Відсутні внутрішні цілі: ' + missingAnchors.join(', '));
 assert.ok(results.includes('Internal anchor references: ' + links.length + '/' + links.length + ' PASS'));
 
@@ -65,8 +65,23 @@ assert.ok(results.includes('Local assets: ' + assets.length + '/' + assets.lengt
 assert.ok(assets.includes('assets/d846011d396c.png'), 'Не знайдено оригінальний файл логотипу');
 assert.ok(assets.includes('assets/f106c27ddabb.png'), 'Не знайдено оригінальний файл знака бренду');
 
-assert.doesNotMatch(html, /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bsendBeacon\b/, 'Зміни мережевої інтеграції потребують окремої перевірки безпеки');
-assert.ok(results.includes('Automatic API calls in public/index.html: 0 detected'));
+// Reviewed inventory: any new network call or changed options require review.
+assert.doesNotMatch(html, /\bXMLHttpRequest\b|\bWebSocket\b|\bsendBeacon\b/);
+const expectedNetwork = ['fm-source-health-script','fm-lei-search-script','fm-unified-script','fm-public-search','fm-dataset-script','fm-reserve-discover'];
+const observedNetwork = [];
+for (const block of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  const calls = [...block[2].matchAll(/\bfetch\s*\(/g)];
+  if (!calls.length) continue;
+  assert.equal(calls.length, 1, 'Review changed network call count');
+  const id = block[1].match(/\bid="([^"]+)"/)?.[1] || (block[2].includes("getElementById('fm-reserve-discover')") ? 'fm-reserve-discover' : '');
+  assert.ok(expectedNetwork.includes(id), 'Unreviewed network script: '+id);
+  observedNetwork.push(id);
+  assert.match(block[2], /credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'/);
+  assert.match(block[2], /AbortController/);
+}
+assert.deepEqual(observedNetwork.sort(), expectedNetwork.sort());
+assert.ok(results.includes('Network fetch call sites in public/index.html: 6'));
+
 
 const publicDir = path.join(root, 'public');
 function walk(dir) {
@@ -82,4 +97,4 @@ for (const changedPath of ["README.txt", "TEST_RESULTS.txt"]) {
   assert.ok(workflow.includes("'" + changedPath + "'"), 'CI не запускається після зміни ' + changedPath);
 }
 assert.ok(workflow.includes('node tests/check-docs.cjs'), 'CI має запускати перевірку документації');
-console.log('Documentation consistency checks passed: version, Ukrainian locale, Render config, security notes, 29 scripts, 47 anchors, 10 assets, original branding, public-folder hygiene and CI triggers.');
+console.log('Documentation consistency checks passed: version, Ukrainian locale, Render config, security notes, 51 scripts, 49 anchors, 10 assets, original branding, public-folder hygiene and CI triggers.');
