@@ -52,7 +52,7 @@ for (const match of clean.matchAll(/<([a-z][\w:-]*)\b((?:"[^"]*"|'[^']*'|[^'">])
 const missingAnchors = links.filter(id => {
   try { return !ids.has(decodeURIComponent(id)); } catch { return true; }
 });
-assert.equal(links.length, 49, 'Оновіть TEST_RESULTS.txt після зміни кількості внутрішніх посилань');
+assert.equal(links.length, 41, 'Оновіть TEST_RESULTS.txt після зміни кількості внутрішніх посилань');
 assert.equal(missingAnchors.length, 0, 'Відсутні внутрішні цілі: ' + missingAnchors.join(', '));
 assert.ok(results.includes('Internal anchor references: ' + links.length + '/' + links.length + ' PASS'));
 
@@ -97,4 +97,4 @@ for (const changedPath of ["README.txt", "TEST_RESULTS.txt"]) {
   assert.ok(workflow.includes("'" + changedPath + "'"), 'CI не запускається після зміни ' + changedPath);
 }
 assert.ok(workflow.includes('node tests/check-docs.cjs'), 'CI має запускати перевірку документації');
-console.log('Documentation consistency checks passed: version, Ukrainian locale, Render config, security notes, 51 scripts, 49 anchors, 10 assets, original branding, public-folder hygiene and CI triggers.');
+console.log('Documentation consistency checks passed: version, Ukrainian locale, Render config, security notes, 51 scripts, 41 anchors, 10 assets, original branding, public-folder hygiene and CI triggers.');

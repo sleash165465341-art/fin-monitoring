@@ -6,7 +6,7 @@ FINMONITORING — контрольна точка аудиту
 Версія ESG: 1.6
 
 JavaScript syntax: 51/51 PASS
-Internal anchor references: 49/49 PASS
+Internal anchor references: 41/41 PASS
 Local assets: 10/10 PASS
 Missing internal anchor targets: 0
 Original logo assets: present; not changed

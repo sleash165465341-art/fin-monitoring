@@ -63,3 +63,16 @@ console.log('Перевірено кнопок меню: ' + targets.length + ';
  item.textContent=' AML '; observer(); assert.equal(current.textContent,'AML');
  console.log('Поведінкові сценарії мобільного меню пройдено (DOM-стенд)');
 }
+
+const raw=page.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+const intro=raw.match(/<header id="fin-top">([\s\S]*?)<\/header>/);
+assert.ok(intro);
+assert.doesNotMatch(intro[1],/<(?:form|input|select|textarea)\b/);
+assert.match(intro[1],/data-home-open="fm-cap-index"/);
+assert.match(intro[1],/data-home-open="fm-case"/);
+const tail=raw.slice(raw.indexOf('</main>')+7);
+for(const id of ['fm-nazk','fm-fallback-sources','fm-crosscheck','fm-links-evidence','fm-shell-review','fm-financial-analysis','fm-fin-trends','fm-unified-dossier','fm-geo-evidence','fm-esg-reputation-evidence','fm-diagnostics','fm-regulatory-scope']){
+ assert.ok(raw.includes('id="'+id+'"'));
+ assert.ok(!tail.includes('id="'+id+'"'),'Orphan module: '+id);
+}
+console.log('Landing and workspace placement regression checks passed');

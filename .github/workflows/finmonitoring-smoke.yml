@@ -59,6 +59,12 @@ jobs:
                   console.log('PASS',viewport.width,id);
                 }catch(e){failures.push(viewport.width+' '+id+': '+e.message);}
               }
+              await page.locator('#fm-topbar [data-fm-nav="fm-home"]').evaluate(el=>el.click());
+              if(!await page.locator('#fm-intro').isVisible()||await page.locator('#fm-unified-dossier').isVisible()||await page.locator('#fm-diagnostics').isVisible()||await page.locator('#fm-unified-form').isVisible())failures.push('Home exposes working forms '+viewport.width);
+              await page.locator('#fm-intro [data-home-open="fm-cap-index"]').click();
+              if(!await page.locator('#fm-unified-form').isVisible()||await page.locator('#fm-intro').isVisible())failures.push('Tools navigation failed '+viewport.width);
+              await page.goto('http://127.0.0.1:8765/#fm-unified-dossier');
+              if(!await page.locator('#fm-unified-dossier').isVisible()||await page.locator('#fm-intro').isVisible())failures.push('Dossier direct link failed '+viewport.width);
               if(viewport.width===1440){
               await page.goto('http://127.0.0.1:8765/api-sources.html');
               const xml='<list-terror><count-record>1</count-record><ver-list>1</ver-list><date-ver-list>20261221</date-ver-list><type-list>1</type-list><acount-list><number-entry>123</number-entry><aka-list><aka-name1>TEST ENTITY</aka-name1></aka-list></acount-list></list-terror>';
