@@ -161,6 +161,14 @@ jobs:
               if(!(await page.locator('[name="evidence1"]').inputValue()).includes('UN-TEST'))failures.push('Sanctions candidate details not transferred');
               if(await page.locator('[name="status1"]').inputValue()!=='Потребує додаткової перевірки')failures.push('Sanctions evidence dossier transfer status failed');
               if(!(await page.locator('#fm-dossier-sanctions-status').textContent()).includes('Імпорт оброблено'))failures.push('Sanctions dossier import status failed');
+              const nazkFixture={declaration_year:2024,data:{step_0:{data:{}},step_1:{data:{workPost:'TEST POSITION',workPlace:'TEST OFFICE'}},step_2:{data:[]}}};
+              await page.locator('#nazk-json').setInputFiles({name:'declaration.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(nazkFixture))});
+              await page.waitForFunction(()=>[...document.querySelectorAll('#nazk-output button')].some(b=>b.textContent.includes('Передати підсумок')));
+              page.once('dialog',dialog=>dialog.accept());
+              await page.locator('#nazk-output button').evaluate(el=>el.click());
+              await page.waitForFunction(()=>document.querySelector('[name="evidence2"]').value.includes('НАЗК — огляд окремої декларації'));
+              if(await page.locator('[name="status2"]').inputValue()!=='Потребує додаткової перевірки')failures.push('NAZK declaration dossier transfer status failed');
+
               }
               await page.close();
             }
