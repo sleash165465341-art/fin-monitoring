@@ -52,6 +52,17 @@ jobs:
                   console.log('PASS',viewport.width,id);
                 }catch(e){failures.push(viewport.width+' '+id+': '+e.message);}
               }
+              await page.goto('http://127.0.0.1:8765/api-sources.html');
+              const xml='<list-terror><count-record>1</count-record><ver-list>1</ver-list><date-ver-list>20261221</date-ver-list><type-list>1</type-list><acount-list><number-entry>123</number-entry><aka-list><aka-name1>TEST ENTITY</aka-name1></aka-list></acount-list></list-terror>';
+              const upload=async body=>page.locator('#fiu-file').setInputFiles({name:'test.xml',mimeType:'text/xml',buffer:Buffer.from(body)});
+              await upload(xml);
+              await page.waitForFunction(()=>!document.getElementById('fiu-check').disabled);
+              await page.locator('#fiu-query').fill('test entity');
+              await page.locator('#fiu-check').click();
+              if(!(await page.locator('#fiu-result').textContent()).includes('123'))failures.push('FIU exact match failed');
+              await upload(xml.replace('<type-list>1','<type-list>2'));
+              await page.waitForFunction(()=>document.getElementById('fiu-status').textContent.includes('Імпорт не виконано'));
+              if(!await page.locator('#fiu-check').isDisabled())failures.push('FIU invalid import not blocked');
               await page.close();
             }
             await browser.close();
