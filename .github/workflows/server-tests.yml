@@ -43,7 +43,7 @@ jobs:
       - name: Install server dependencies
         run: npm install --prefix server --no-audit --no-fund
       - name: Test real database sessions
-        run: node --test server/test/session-db.test.mjs
+        run: node --test server/test/session-db.test.mjs server/test/http.test.mjs
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
