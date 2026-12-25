@@ -85,3 +85,21 @@ assert.equal(candidateRecord({...entity,attributes:{...entity.attributes,entity:
 const sanctions=fs.readFileSync(path.join(__dirname,'../public/sanctions.html'),'utf8');
 assert.match(sanctions,/x\.names\.filter\(n=>typeof n==='string'\)\.map\(norm\)\.filter\(Boolean\)/);
 console.log('GLEIF candidate and sanctions normalization checks passed');
+
+const riskFn=graph.match(/function riskGroups\(records\)\{[\s\S]*?\} \$\('importFile'\)/);
+assert.ok(riskFn);
+const riskGroups=vm.runInNewContext('('+riskFn[0].replace(/ \$\('importFile'\)$/,'')+')');
+assert.equal(riskGroups([{...edge,t:'Спільна адреса / контакт'}]).length,0);
+assert.equal(riskGroups([{...edge,t:'Економічна залежність',s:'Непряма ознака'}]).length,0);
+assert.equal(riskGroups([{...edge,t:'Контроль (A контролює B)'}]).length,1);
+assert.equal(parseConnections([{...edge,t:'Пряма участь (A володіє B)',share:40}])[0].share,40);
+assert.throws(()=>parseConnections([{...edge,share:40}]));
+const related=fs.readFileSync(path.join(__dirname,'../public/related-parties.html'),'utf8');
+const relFn=related.match(/function validateRelated\(records,today\)\{[\s\S]*?\}function draw\(\)/);
+assert.ok(relFn);
+const validateRelated=vm.runInNewContext('('+relFn[0].replace(/function draw\(\)$/,'')+')');
+const row={n:'TEST',t:'Юридична',k:'КБВ / контроль',law:'Умовна підстава',e:'Умовний доказ',d:'2026-12-25',s:'Підтверджено',v:'Умовне погодження'};
+assert.equal(validateRelated([row],'2026-12-26').length,1);
+for(const bad of [{d:'2026-02-30'},{d:'2027-01-01'},{v:''},{k:'UNKNOWN'}])assert.throws(()=>validateRelated([{...row,...bad}],'2026-12-26'));
+assert.throws(()=>validateRelated([row,row],'2026-12-26'));
+console.log('Ownership, risk candidate and related-party validation checks passed');
