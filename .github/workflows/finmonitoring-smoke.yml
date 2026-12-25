@@ -74,6 +74,16 @@ jobs:
               await page.locator('#query').fill('test alias');
               await page.locator('#search button').click();
               if(!(await page.locator('#results').textContent()).includes('TEST-UN'))failures.push('UN alias match failed');
+              const nsdc=JSON.stringify([{sid:'TEST-UA',name:'TEST ENTITY',aliases:['TEST UA ALIAS'],translit:null,status:'test-status'}]);
+              await page.locator('#upload-nsdc-legal').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(nsdc)});
+              await page.waitForFunction(()=>document.getElementById('status-nsdc-legal').textContent.includes('Імпортовано'));
+              await page.locator('#query').fill('test ua alias');
+              await page.locator('#search button').click();
+              if(!(await page.locator('#results').textContent()).includes('TEST-UA (статус з файла: test-status)'))failures.push('NSDC alias/status failed');
+              await page.locator('#upload-nsdc-legal').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from('[]')});
+              await page.waitForFunction(()=>document.getElementById('status-nsdc-legal').textContent.includes('Імпорт не виконано'));
+              await page.locator('#search button').click();
+              if((await page.locator('#results').textContent()).includes('TEST-UA'))failures.push('NSDC stale results after invalid import');
               await page.locator('#reset').click();
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
