@@ -2,7 +2,7 @@ name: Sanctions live feed pilot
 on:
   push:
     branches: [finmonitoring-10]
-    paths: ['.github/workflows/sanctions-live.yml']
+    paths: ['.github/workflows/sanctions-live.yml', 'scripts/update_ofac.py', 'scripts/update_un.py', 'scripts/combine_sanctions.py']
   workflow_dispatch:
 permissions:
   contents: read
