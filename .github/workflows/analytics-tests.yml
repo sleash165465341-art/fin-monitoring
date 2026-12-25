@@ -1,0 +1,17 @@
+name: Analytics regression
+on:
+  push:
+    branches: [finmonitoring-10]
+    paths: ['public/analytics.html', 'scripts/test_analytics.cjs', '.github/workflows/analytics-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test_analytics.cjs
