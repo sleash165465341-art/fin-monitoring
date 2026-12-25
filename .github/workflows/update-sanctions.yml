@@ -25,12 +25,12 @@ jobs:
         run: python3 scripts/update_sanctions.py
       - name: Публікація змінених знімків
         run: |
-          if git diff --quiet -- public/data/sanctions/auto-lists.json; then
+          git add -f public/data/sanctions/auto-lists.json
+          if git diff --cached --quiet -- public/data/sanctions/auto-lists.json; then
             echo "Офіційні переліки не змінилися."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/sanctions/auto-lists.json
           git commit -m "Update verified public sanctions snapshots"
           git push
