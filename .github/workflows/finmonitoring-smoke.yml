@@ -102,6 +102,17 @@ jobs:
               await page.waitForFunction(()=>document.getElementById('status-non-sdn').textContent.includes('Імпорт не виконано'));
               await page.locator('#search button').click();
               if((await page.locator('#results').textContent()).includes('TEST-NON-SDN'))failures.push('Non-SDN wrong filename/stale result failed');
+              await page.locator('#similar').check();
+              await page.locator('#query').fill('test entitx');
+              await page.locator('#search button').click();
+              const near=await page.locator('#results').textContent();
+              if(!near.includes('Схожі написання: 1; кандидати (до 30): TEST-UN'))failures.push('One-edit alias screening failed');
+              await page.locator('#query').fill('entity test');
+              await page.locator('#search button').click();
+              if(!(await page.locator('#results').textContent()).includes('Схожі написання: 1; кандидати (до 30): TEST-UN'))failures.push('Reordered tokens screening failed');
+              await page.locator('#similar').uncheck();
+              await page.locator('#search button').click();
+              if((await page.locator('#results').textContent()).includes('TEST-UN'))failures.push('Similar candidates leaked into exact mode');
               await page.locator('#reset').click();
               await page.locator('#query').fill('test entity');
               await page.locator('#search button').click();
