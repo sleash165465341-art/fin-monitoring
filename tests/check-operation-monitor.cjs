@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../public/operation-monitor.js');
+const {validate,analyze}=globalThis.FMOperationMonitor;
+const r={id:'A',client:'TEST',date:'2026-12-25',direction:'in',currency:'UAH',amount:100,thirdParty:'no',unusual:'no',missingEvidence:'unknown',sanctionsCandidate:'no'};
+const cfg={amount:100,count:2};
+let v=analyze([r,{...r,id:'B',amount:1,thirdParty:'yes',sanctionsCandidate:'yes'}],cfg);
+assert.deepEqual(v.alerts.map(x=>x.rule),['M01','M02','M05','M06']);
+assert.equal(v.unknown.length,2);
+assert.equal(analyze([{...r,amount:1}],cfg).alerts.length,0);
+for(const bad of [{date:'2026-02-30'},{currency:'USD'},{amount:-1},{thirdParty:true},{id:' a '},{amount:'100'}])assert.throws(()=>validate([{...r,...bad}]));
+assert.throws(()=>validate([r,r]));
+assert.throws(()=>analyze([r],{amount:0,count:1}));
+assert.equal(analyze([r,{...r,id:'B',client:'OTHER'}],cfg).alerts.filter(x=>x.rule==='M06').length,0);
+console.log('Operation monitoring regression checks passed');

@@ -44,5 +44,7 @@ jobs:
         run: node tests/check-esg.cjs
       - name: Регресії каталогу джерел
         run: node tests/check-registry.cjs
+      - name: Регресії моніторингу операцій
+        run: node tests/check-operation-monitor.cjs
       - name: Узгодженість документації та публічного пакета
         run: node tests/check-docs.cjs
