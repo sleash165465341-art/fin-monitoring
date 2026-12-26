@@ -50,5 +50,7 @@ jobs:
         run: node tests/check-nbu107.cjs
       - name: Каталог знань та інструментів
         run: node tests/check-knowledge.cjs
+      - name: Навчальний центр та календар
+        run: node tests/check-learning.cjs
       - name: Узгодженість документації та публічного пакета
         run: node tests/check-docs.cjs

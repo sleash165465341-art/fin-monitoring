@@ -344,9 +344,9 @@ globalThis.FMKnowledgeData=[
     "category": "Документи та звіти",
     "title": "Навчання, внутрішній контроль, аудит",
     "tags": "навчання тест план аудит контроль відповідальний",
-    "status": "потрібна розробка",
-    "href": "nbu107.html#controls",
-    "action": "Затвердьте програму, розподіл функцій, контроль та інформування керівництва.",
+    "status": "часткова",
+    "href": "learning.html",
+    "action": "Внутрішня самопідготовка, шаблони й офіційні програми Академії; захищений облік ще не підключено.",
     "source": "https://bank.gov.ua/ua/legislation/Resolution_28072020_107"
   },
   {
@@ -418,5 +418,45 @@ globalThis.FMKnowledgeData=[
     "href": "sanctions.html",
     "action": "Оцінюйте доступ та ліцензію. OpenSanctions потребує комерційної ліцензії для бізнесу; інтеграції немає.",
     "source": "https://www.opensanctions.org/datasets/"
+  },
+  {
+    "id": "academy",
+    "category": "Документи та звіти",
+    "title": "Академія фінансового моніторингу — програми та календар",
+    "tags": "академія навчання курси сертифікат кваліфікація",
+    "status": "ручна",
+    "href": "learning.html#academy",
+    "action": "Перейдіть до офіційної програми за регулятором та перевірте календар.",
+    "source": "https://fiu.academy/grafik-navchannya/"
+  },
+  {
+    "id": "selfstudy",
+    "category": "Документи та звіти",
+    "title": "Самопідготовка і тестування",
+    "tags": "навчання тести самопідготовка",
+    "status": "локальна",
+    "href": "learning.html#lessons",
+    "action": "Пройдіть внутрішню демонстраційну самоперевірку; це не сертифікат.",
+    "source": "https://fiu.academy/pitannya-dlya-samopidgotovki/"
+  },
+  {
+    "id": "templates",
+    "category": "Документи та звіти",
+    "title": "Бібліотека методик та шаблонів",
+    "tags": "методики шаблони журнал навчання звіт",
+    "status": "локальна",
+    "href": "learning.html#templates",
+    "action": "Оберіть шаблон та адаптуйте до внутрішніх вимог.",
+    "source": "https://fiu.academy/navchalno-metodichni-materiali/"
+  },
+  {
+    "id": "calendar",
+    "category": "Нормативна база",
+    "title": "Календар нормативних заходів і навчання",
+    "tags": "строки календар зміни навчання план",
+    "status": "локальна",
+    "href": "learning.html#calendar",
+    "action": "Вкажіть підтверджену контрольну дату, джерело та доказ виконання.",
+    "source": "https://bank.gov.ua/ua/legislation/Resolution_28072020_107"
   }
 ];
