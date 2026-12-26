@@ -1,0 +1,28 @@
+name: Оновлення новин
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/update_news.py'
+      - '.github/workflows/update-news.yml'
+permissions:
+  contents: write
+concurrency:
+  group: public-news
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 scripts/update_news.py
+      - run: |
+          git add -f public/data/news/feed-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update public news feed status"
+          git push

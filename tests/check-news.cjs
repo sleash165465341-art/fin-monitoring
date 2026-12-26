@@ -1,0 +1,1 @@
+'use strict';const assert=require('node:assert/strict');require('../public/news-data.js');const d=globalThis.FMNews;assert.equal(d.sources.length,6);assert.ok(d.articles.length>=4);for(const a of d.articles){assert.match(a.date,/^\d{4}-\d{2}-\d{2}$/);assert.match(a.url,/^https:\/\//);assert.ok(a.action)}console.log('News catalogue checks passed');

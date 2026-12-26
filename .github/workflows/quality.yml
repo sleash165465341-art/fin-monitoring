@@ -52,5 +52,9 @@ jobs:
         run: node tests/check-knowledge.cjs
       - name: Навчальний центр та календар
         run: node tests/check-learning.cjs
+      - name: Інформаційний центр та RSS
+        run: |
+          node tests/check-news.cjs
+          python3 -m unittest discover -s tests -p test_update_news.py -v
       - name: Узгодженість документації та публічного пакета
         run: node tests/check-docs.cjs

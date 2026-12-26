@@ -45,8 +45,8 @@ globalThis.FMKnowledgeData=[
     "title": "Новини та зміни законодавства",
     "tags": "зміни чинність новини нбу законодавство",
     "status": "часткова",
-    "href": "index.html#fm-news",
-    "action": "Перевіряйте дату публікації, чинність та першоджерело.",
+    "href": "news.html",
+    "action": "Добірка офіційних публікацій, дати, стан RSS та першоджерела.",
     "source": "https://fiu.gov.ua/"
   },
   {
@@ -478,5 +478,75 @@ globalThis.FMKnowledgeData=[
     "href": "learning.html#academy",
     "action": "Ознайомтеся з матеріалом Академії від 21.12.2026; перевірте застосовність норм до установи.",
     "source": "https://fiu.academy/yevropejskyj-naglyad-za-virtualnymy-aktyvamy-novi-ryzyky-ta-priorytety/"
+  },
+  {
+    "id": "methodology-0",
+    "category": "Нормативна база",
+    "title": "Національна оцінка ризиків",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://fiu.gov.ua/pages/dijalnist/nacionalni-riziki/naczionalna-oczinka-rizikiv"
+  },
+  {
+    "id": "methodology-1",
+    "category": "Нормативна база",
+    "title": "Типології ДСФМ",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://fiu.gov.ua/pages/dijalnist/tipologi/tipologi-derzhfinmonitoringu"
+  },
+  {
+    "id": "methodology-2",
+    "category": "Нормативна база",
+    "title": "Рекомендації ДСФМ",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://fiu.gov.ua/pages/finansovii-monitorint/metodologija/rekomendaci"
+  },
+  {
+    "id": "methodology-3",
+    "category": "Нормативна база",
+    "title": "Запитання-відповіді ДСФМ",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://fiu.gov.ua/pages/finansovii-monitorint/metodologija/zapitannjavidpovidi"
+  },
+  {
+    "id": "methodology-4",
+    "category": "Нормативна база",
+    "title": "Методологічні бюлетені",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://fiu.gov.ua/pages/finansovii-monitorint/metodologija/dajdzhest-aktualnix-novin-svitu-u-sferi-pvkft-main"
+  },
+  {
+    "id": "methodology-5",
+    "category": "Нормативна база",
+    "title": "Закон №361-IX",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://zakon.rada.gov.ua/laws/show/361-20#Text"
+  },
+  {
+    "id": "methodology-6",
+    "category": "Нормативна база",
+    "title": "Постанова НБУ №107",
+    "tags": "методологія рекомендації розяснення нор типології закон",
+    "status": "довідник",
+    "href": "news.html",
+    "action": "Перевірте чинність і застосовність матеріалу; відкрийте першоджерело.",
+    "source": "https://bank.gov.ua/ua/legislation/Resolution_28072020_107"
   }
 ];
