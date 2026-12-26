@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "sources": {
+    "ДСФМ": {
+      "url": "https://fiu.gov.ua/news.rss",
+      "state": "unavailable",
+      "checkedAt": "2026-12-26T00:21:36.904226+00:00",
+      "lastSuccess": null,
+      "items": [],
+      "error": "ParseError"
+    },
+    "Академія": {
+      "url": "https://fiu.academy/feed/",
+      "state": "ok",
+      "checkedAt": "2026-12-26T00:21:36.904226+00:00",
+      "lastSuccess": "2026-12-26T00:21:36.904226+00:00",
+      "items": [
+        {
+          "title": "Європейський нагляд за віртуальними активами: нові ризики та пріоритети",
+          "url": "https://fiu.academy/yevropejskyj-naglyad-za-virtualnymy-aktyvamy-novi-ryzyky-ta-priorytety/",
+          "date": "2026-12-21"
+        },
+        {
+          "title": "Фінмоніторинг x OSINT = 2027: матеріали форуму",
+          "url": "https://fiu.academy/finmonitoryng-x-osint-2027-materialy-forumu/",
+          "date": "2026-12-08"
+        },
+        {
+          "title": "З Днем працівника системи фінансового моніторингу!",
+          "url": "https://fiu.academy/z-dnem-praczivnyka-systemy-finansovogo-monitoryngu/",
+          "date": "2026-11-28"
+        },
+        {
+          "title": "Експертний форум «Фінмоніторинг × OSINT = 2027»",
+          "url": "https://fiu.academy/ekspertnyj-forum-finmonitoryng-x-osint-2027/",
+          "date": "2026-11-19"
+        },
+        {
+          "title": "9 червня – Міжнародний день підрозділів фінансової розвідки",
+          "url": "https://fiu.academy/9-chervnya-mizhnarodnyj-den-pidrozdiliv-finansovoyi-rozvidky/",
+          "date": "2026-06-09"
+        },
+        {
+          "title": "OSINT-дослідження та національна безпека",
+          "url": "https://fiu.academy/osint-doslidzhennya-ta-naczionalna-bezpeka/",
+          "date": "2026-05-20"
+        },
+        {
+          "title": "Фінмоніторинг як захист, а не формальність: інтерв’ю директора Академії Ростислава Марчука",
+          "url": "https://fiu.academy/finmonitoryng-yak-zahyst-a-ne-formalnist-intervyu-dyrektora-akademiyi-rostyslava-marchuka/",
+          "date": "2026-04-21"
+        },
+        {
+          "title": "Тренінг з віртуальних активів для фінансових установ та ВНУП",
+          "url": "https://fiu.academy/trening-z-virtualnyh-aktyviv-dlya-finansovyh-ustanov-ta-vnup/",
+          "date": "2026-01-16"
+        },
+        {
+          "title": "Фінансовий моніторинг: виклики 2026. Матеріали конференції",
+          "url": "https://fiu.academy/finansovyj-monitoryng-vyklyky-2026-materialy-konferencziyi/",
+          "date": "2025-12-09"
+        },
+        {
+          "title": "Фінансовий моніторинг: виклики 2026",
+          "url": "https://fiu.academy/finansovyj-monitoryng-vyklyky-2026/",
+          "date": "2025-12-03"
+        }
+      ]
+    }
+  }
+}
