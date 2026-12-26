@@ -47,6 +47,14 @@ globalThis.FMLearningData={
     [
       "Навчальні заклади — НБУ",
       "https://bank.gov.ua/ua/supervision/monitoring/training"
+    ],
+    [
+      "База знань Академії",
+      "https://fiu.academy/baza-znan/"
+    ],
+    [
+      "Реєстрація на курс для небанківських установ (19–22.01.2027)",
+      "https://fiu.academy/registration/?eventID=6405"
     ]
   ],
   "lessons": [
@@ -319,5 +327,17 @@ globalThis.FMLearningData={
       "url": "https://fiu.academy/grafik-navchannya/"
     }
   ],
-  "verified": "2026-12-26"
+  "verified": "2026-12-26",
+  "publications": [
+    {
+      "date": "2026-12-21",
+      "title": "Європейський нагляд за віртуальними активами: нові ризики та пріоритети",
+      "url": "https://fiu.academy/yevropejskyj-naglyad-za-virtualnymy-aktyvamy-novi-ryzyky-ta-priorytety/"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "Фінмоніторинг × OSINT = 2027: матеріали форуму",
+      "url": "https://fiu.academy/finmonitoryng-x-osint-2027-materialy-forumu/"
+    }
+  ]
 };

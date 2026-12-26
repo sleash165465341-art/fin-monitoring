@@ -458,5 +458,25 @@ globalThis.FMKnowledgeData=[
     "href": "learning.html#calendar",
     "action": "Вкажіть підтверджену контрольну дату, джерело та доказ виконання.",
     "source": "https://bank.gov.ua/ua/legislation/Resolution_28072020_107"
+  },
+  {
+    "id": "academy-osint",
+    "category": "Документи та звіти",
+    "title": "Фінмоніторинг та OSINT — матеріали форуму Академії",
+    "tags": "osint відкриті джерела навчання академія форум 2027",
+    "status": "довідник",
+    "href": "learning.html#academy",
+    "action": "Перегляньте матеріали заходу від 08.12.2026; оцінюйте достовірність відкритих джерел.",
+    "source": "https://fiu.academy/finmonitoryng-x-osint-2027-materialy-forumu/"
+  },
+  {
+    "id": "academy-va",
+    "category": "Нормативна база",
+    "title": "Віртуальні активи: європейський нагляд та ризики",
+    "tags": "amla віртуальні активи крипто crypto академія 2026",
+    "status": "довідник",
+    "href": "learning.html#academy",
+    "action": "Ознайомтеся з матеріалом Академії від 21.12.2026; перевірте застосовність норм до установи.",
+    "source": "https://fiu.academy/yevropejskyj-naglyad-za-virtualnymy-aktyvamy-novi-ryzyky-ta-priorytety/"
   }
 ];
