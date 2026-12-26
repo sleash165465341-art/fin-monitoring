@@ -46,5 +46,7 @@ jobs:
         run: node tests/check-registry.cjs
       - name: Регресії моніторингу операцій
         run: node tests/check-operation-monitor.cjs
+      - name: Регресії нормативного модуля 361 / 107
+        run: node tests/check-nbu107.cjs
       - name: Узгодженість документації та публічного пакета
         run: node tests/check-docs.cjs
