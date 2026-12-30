@@ -4,7 +4,7 @@
     "ДСФМ": {
       "url": "https://fiu.gov.ua/news.rss",
       "state": "unavailable",
-      "checkedAt": "2026-12-29T13:57:40.129209+00:00",
+      "checkedAt": "2026-12-30T13:10:14.705188+00:00",
       "lastSuccess": null,
       "items": [],
       "error": "ParseError"
@@ -12,8 +12,8 @@
     "Академія": {
       "url": "https://fiu.academy/feed/",
       "state": "ok",
-      "checkedAt": "2026-12-29T13:57:40.129209+00:00",
-      "lastSuccess": "2026-12-29T13:57:40.129209+00:00",
+      "checkedAt": "2026-12-30T13:10:14.705188+00:00",
+      "lastSuccess": "2026-12-30T13:10:14.705188+00:00",
       "items": [
         {
           "title": "Європейський нагляд за віртуальними активами: нові ризики та пріоритети",
